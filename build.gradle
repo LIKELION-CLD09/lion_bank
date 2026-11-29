@@ -75,3 +75,8 @@ tasks.named('processResources') {
 		into 'static'
 	}
 }
+
+// JUnit 5(Jupiter)로 테스트를 실행하라는 설정. 없으면 JUnit 4 방식으로 찾다가 테스트를 하나도 발견하지 못한다.
+tasks.named('test') {
+	useJUnitPlatform()
+}
