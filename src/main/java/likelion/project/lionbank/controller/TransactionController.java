@@ -3,6 +3,7 @@ package likelion.project.lionbank.controller;
 import likelion.project.lionbank.common.ApiResponse;
 import likelion.project.lionbank.dto.PageResponse;
 import likelion.project.lionbank.dto.TransactionItem;
+import likelion.project.lionbank.dto.TransactionResponse;
 import likelion.project.lionbank.service.TransactionService;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -19,7 +20,6 @@ public class TransactionController {
 
     private final TransactionService transactionService;
 
-    /*
     @GetMapping
     public ApiResponse<PageResponse<TransactionItem>> getTransactionList(
             @AuthenticationPrincipal UserDetails user,
@@ -32,7 +32,10 @@ public class TransactionController {
 
 
     @GetMapping("/{transactionId}")
-    public ApiResponse<Pageable<transcation>>
-    */
+    public ApiResponse<TransactionResponse> getTransactionInfo(
+            @AuthenticationPrincipal UserDetails user,
+            @RequestParam(required = false) Long transactionId){
+        return ApiResponse.ok(transactionService.getTransactionInfo(user.getUsername(), transactionId));
+    }
 
 }
