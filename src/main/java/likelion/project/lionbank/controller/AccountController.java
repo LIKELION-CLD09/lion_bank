@@ -5,7 +5,6 @@ import likelion.project.lionbank.common.ApiResponse;
 import likelion.project.lionbank.dto.AccountListResponse;
 import likelion.project.lionbank.dto.AccountRequest;
 import likelion.project.lionbank.dto.AccountDetailResponse;
-import likelion.project.lionbank.dto.DepositWithdrawRequest;
 import likelion.project.lionbank.service.AccountService;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -46,15 +45,6 @@ public class AccountController {
     @GetMapping("/{accountId}")
     public ApiResponse<AccountDetailResponse> getAccountInfo(@PathVariable Long accountId){
         return ApiResponse.ok(accountService.getAccountInfo(accountId));
-    }
-
-    // 가상 입금
-    @PostMapping("/{accountId}/deposit")
-    public ApiResponse<Long> deposit(@PathVariable Long accountId,
-                                     @AuthenticationPrincipal UserDetails user,
-                                     @Valid @RequestBody DepositWithdrawRequest req){
-        accountService.deposit(accountId, user.getUsername(), req);
-        return ApiResponse.ok(null);
     }
 
 }

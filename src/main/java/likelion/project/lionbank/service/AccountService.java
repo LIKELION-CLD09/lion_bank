@@ -7,7 +7,6 @@ import likelion.project.lionbank.domain.Account;
 import likelion.project.lionbank.dto.AccountListResponse;
 import likelion.project.lionbank.dto.AccountRequest;
 import likelion.project.lionbank.dto.AccountDetailResponse;
-import likelion.project.lionbank.dto.DepositWithdrawRequest;
 import likelion.project.lionbank.repository.AccountRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -95,24 +94,6 @@ public class AccountService {
     }
 
     /* ----------------------- 거래 method ----------------------- */
-
-    public void deposit(Long id, String userName, DepositWithdrawRequest req){
-
-        Account account = checkAccount(id);
-        authAccount(account, userName);
-
-        account.deposit(req.getAmount());
-
-    }
-
-    public void withdraw(Long id, String userName, DepositWithdrawRequest req){
-
-        Account account = checkAccount(id);
-        authAccount(account, userName);
-
-        account.withdraw(req.getAmount());
-
-    }
 
     /* ----------------------- 검증 ----------------------- */
 
