@@ -16,8 +16,8 @@ public class InstallmentResponse {
     private final String accountName;
     @Schema(description = "할부 상품명", example = "노트북")
     private final String productName;
-    @Schema(description = "할부 총액 (원)", example = "72000")
-    private final Long totalAmount;
+    @Schema(description = "매월 결제 금액 (원)", example = "6000")
+    private final Long monthlyAmount;
     @Schema(description = "전체 할부 개월 수", example = "12")
     private final Integer installmentMonths;
     @Schema(description = "납부 완료 회차", example = "4")
@@ -30,7 +30,7 @@ public class InstallmentResponse {
         this.accountId = i.getAccount().getId();
         this.accountName = i.getAccount().getAccountName();
         this.productName = i.getProductName();
-        this.totalAmount = i.getTotalAmount();
+        this.monthlyAmount = i.getTotalAmount() / i.getInstallmentMonths();
         this.installmentMonths = i.getInstallmentMonths();
         this.paidInstallments = i.getPaidInstallments();
         this.billingAnchorDate = i.getBillingAnchorDate();
