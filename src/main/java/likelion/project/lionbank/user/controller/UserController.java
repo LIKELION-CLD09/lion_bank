@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import likelion.project.lionbank.common.ApiResponse;
 import likelion.project.lionbank.security.CustomUserDetails;
 import likelion.project.lionbank.user.dto.SignupRequest;
+import likelion.project.lionbank.user.dto.UpdateUserRequest;
 import likelion.project.lionbank.user.dto.UserResponse;
 import likelion.project.lionbank.user.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -43,5 +44,18 @@ public class UserController {
     @GetMapping("/info")
     public ResponseEntity<ApiResponse<UserResponse>> getMyInfo(@AuthenticationPrincipal CustomUserDetails loginUser) {
         return ResponseEntity.ok(ApiResponse.ok(userService.getMyInfo(loginUser.getUserId())));
+    }
+
+    /**
+     * 로그인한 회원 정보 수정. 이름·이메일·비밀번호 중 보낸 항목만 바꾼다.
+     *
+     * @return 200 + 수정된 회원 정보.
+     *         형식 오류 400(VALIDATION_ERROR), 현재 비밀번호 틀림·새 비밀번호 불일치·수정 항목 없음 400(BAD_REQUEST),
+     *         이메일 중복 409(DUPLICATE)
+     */
+    @PatchMapping("/info")
+    public ResponseEntity<ApiResponse<UserResponse>> updateMyInfo(@AuthenticationPrincipal CustomUserDetails loginUser,
+                                                                  @Valid @RequestBody UpdateUserRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.updateMyInfo(loginUser.getUserId(), request)));
     }
 }
