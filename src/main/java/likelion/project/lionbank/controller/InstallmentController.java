@@ -9,6 +9,7 @@ import likelion.project.lionbank.dto.InstallmentResponse;
 import likelion.project.lionbank.dto.InstallmentUpdateRequest;
 import likelion.project.lionbank.service.InstallmentService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +26,7 @@ public class InstallmentController {
 
     // Installment 생성 endpoint
     @Operation(summary = "할부 생성")
+    @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public ApiResponse<Long> createInstallment(@Valid @RequestBody InstallmentRequest req,
                                                @AuthenticationPrincipal UserDetails user) {
