@@ -28,9 +28,9 @@ public class TransactionService {
 
     @Transactional(readOnly = true)
     public PageResponse<TransactionItem> getTransactionList(
-            String userName, String keyword, Long accountId, Pageable pageable){
+            String loginId, String keyword, Long accountId, Pageable pageable){
 
-        User user = userRepository.findByUsername(userName)
+        User user = userRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
         if(accountId != null){
@@ -38,7 +38,7 @@ public class TransactionService {
                     .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
             if(account.getStatus() == AccountStatus.DELETED)
                 throw new NotFoundException("해지된 계좌입니다.");
-            accountService.authAccount(account, userName);
+            accountService.authAccount(account, loginId);
         }
 
         boolean hasKeyword = keyword != null && !keyword.isBlank();
@@ -59,10 +59,10 @@ public class TransactionService {
     }
 
     @Transactional(readOnly = true)
-    public TransactionResponse getTransactionInfo(String userName, Long transactionId){
+    public TransactionResponse getTransactionInfo(String loginId, Long transactionId){
 
         AccountTransaction accountTransaction = checkTransaction(transactionId);
-        authTransaction(accountTransaction, userName);
+        authTransaction(accountTransaction, loginId);
 
         return new TransactionResponse(accountTransaction);
 
@@ -79,9 +79,9 @@ public class TransactionService {
 
     }
 
-    private void authTransaction(AccountTransaction transaction, String userName) {
+    private void authTransaction(AccountTransaction transaction, String loginId) {
 
-        User user = userRepository.findByUsername(userName)
+        User user = userRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
         if (!canView(transaction, user.getId())) {
