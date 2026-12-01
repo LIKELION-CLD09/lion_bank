@@ -13,6 +13,7 @@ import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.user.domain.User;
 import likelion.project.lionbank.user.domain.UserStatus;
 import likelion.project.lionbank.user.dto.SignupRequest;
+import likelion.project.lionbank.user.dto.UpdateUserRequest;
 import likelion.project.lionbank.user.dto.UserResponse;
 import likelion.project.lionbank.user.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -133,6 +134,109 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.getMyInfo(1L))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("회원 정보를 찾을 수 없습니다.");
+    }
+
+
+    // ===== 정보 수정 =====
+
+    @Test
+    @DisplayName("정보 수정 시 이름·이메일·비밀번호를 한 번에 바꾸고, 이메일은 소문자로 저장한다")
+    void updateMyInfo_changeAll() {
+        User user = savedUser();
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("password123", "encoded-password")).willReturn(true);
+        given(userRepository.existsByEmail("new@example.com")).willReturn(false);
+        given(passwordEncoder.matches("newpass456", "encoded-password")).willReturn(false);
+        given(passwordEncoder.encode("newpass456")).willReturn("new-encoded-password");
+
+        UserResponse response = userService.updateMyInfo(1L,
+                updateRequest("password123", "새이름", "New@Example.com", "newpass456", "newpass456"));
+
+        assertThat(user.getName()).isEqualTo("새이름");
+        assertThat(user.getEmail()).isEqualTo("new@example.com");
+        assertThat(user.getPassword()).isEqualTo("new-encoded-password");
+        assertThat(response.email()).isEqualTo("new@example.com");
+    }
+
+    @Test
+    @DisplayName("바꿀 항목이 하나도 없으면 DB를 조회하지 않고 거부한다")
+    void updateMyInfo_noChanges() {
+        assertThatThrownBy(() -> userService.updateMyInfo(1L, updateRequest("password123", null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("수정할 항목을 입력해 주세요.");
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    @DisplayName("현재 비밀번호가 틀리면 아무것도 바꾸지 않는다")
+    void updateMyInfo_wrongCurrentPassword() {
+        User user = savedUser();
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("wrong-password1", "encoded-password")).willReturn(false);
+
+        assertThatThrownBy(() -> userService.updateMyInfo(1L,
+                updateRequest("wrong-password1", "새이름", null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 비밀번호가 일치하지 않습니다.");
+        assertThat(user.getName()).isEqualTo("라이언");
+    }
+
+    @Test
+    @DisplayName("다른 회원이 쓰는 이메일로 바꾸려 하면 DuplicateException이 발생한다")
+    void updateMyInfo_duplicateEmail() {
+        given(userRepository.findById(1L)).willReturn(Optional.of(savedUser()));
+        given(passwordEncoder.matches("password123", "encoded-password")).willReturn(true);
+        given(userRepository.existsByEmail("other@example.com")).willReturn(true);
+
+        assertThatThrownBy(() -> userService.updateMyInfo(1L,
+                updateRequest("password123", null, "other@example.com", null, null)))
+                .isInstanceOf(DuplicateException.class)
+                .hasMessage("이미 사용 중인 이메일입니다.");
+    }
+
+    @Test
+    @DisplayName("지금 쓰는 이메일을 그대로 보내면 중복 검사를 하지 않는다")
+    void updateMyInfo_sameEmail() {
+        given(userRepository.findById(1L)).willReturn(Optional.of(savedUser()));
+        given(passwordEncoder.matches("password123", "encoded-password")).willReturn(true);
+
+        userService.updateMyInfo(1L, updateRequest("password123", null, "LION@example.com", null, null));
+
+        verify(userRepository, never()).existsByEmail(any());
+    }
+
+    @Test
+    @DisplayName("새 비밀번호와 확인 값이 다르면 거부한다")
+    void updateMyInfo_newPasswordMismatch() {
+        given(userRepository.findById(1L)).willReturn(Optional.of(savedUser()));
+        given(passwordEncoder.matches("password123", "encoded-password")).willReturn(true);
+
+        assertThatThrownBy(() -> userService.updateMyInfo(1L,
+                updateRequest("password123", null, null, "newpass456", "different789")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("새 비밀번호가 일치하지 않습니다.");
+    }
+
+    @Test
+    @DisplayName("새 비밀번호가 현재 비밀번호와 같으면 거부한다")
+    void updateMyInfo_sameAsCurrentPassword() {
+        given(userRepository.findById(1L)).willReturn(Optional.of(savedUser()));
+        given(passwordEncoder.matches("password123", "encoded-password")).willReturn(true);
+
+        assertThatThrownBy(() -> userService.updateMyInfo(1L,
+                updateRequest("password123", null, null, "password123", "password123")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 비밀번호와 다른 비밀번호를 입력해 주세요.");
+    }
+
+    /** DB에 저장되어 있는 회원을 흉내 낸다. 비밀번호 해시는 "encoded-password"로 고정한다. */
+    private User savedUser() {
+        return User.create("lion01", "lion@example.com", "encoded-password", "라이언");
+    }
+
+    private UpdateUserRequest updateRequest(String currentPassword, String name, String email,
+                                            String newPassword, String newPasswordConfirm) {
+        return new UpdateUserRequest(currentPassword, name, email, newPassword, newPasswordConfirm);
     }
 
     private SignupRequest signupRequest(String loginId, String email, String password, String passwordConfirm) {
