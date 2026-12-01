@@ -18,4 +18,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /** 로그인 시 아이디로 회원을 찾는다. 탈퇴 여부는 조회 후 상태로 판단한다. */
     Optional<User> findByLoginId(String loginId);
+
 }
