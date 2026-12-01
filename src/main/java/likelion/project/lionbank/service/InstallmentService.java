@@ -85,7 +85,7 @@ public class InstallmentService {
     // Installment 목록 조회 메서드
     @Transactional(readOnly = true)
     public List<InstallmentResponse> getList(String username) {
-        return installmentRepository.findByAccountUserUsernameAndStatusIn(username, List.of(InstallmentStatus.ACTIVE, InstallmentStatus.COMPLETED))
+        return installmentRepository.findByAccountUserLoginIdAndStatusIn(username, List.of(InstallmentStatus.ACTIVE, InstallmentStatus.COMPLETED))
                 .stream()
                 .map(InstallmentResponse::new)
                 .toList();
@@ -93,7 +93,7 @@ public class InstallmentService {
 
     // 본인의 계좌인지, ACTIVE 상태의 존재하는 계좌인지 확인하는 메서드
     private Account checkAccount(long accountId, String username) {
-        User user = userRepository.findByUsername(username)
+        User user = userRepository.findByLoginId(username)
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
@@ -104,7 +104,7 @@ public class InstallmentService {
 
     // 해당 할부가 사용자의 할부인지 확인하는 메서드
     private Installment checkInstallment(long installmentId, String username) {
-        User user = userRepository.findByUsername(username)
+        User user = userRepository.findByLoginId(username)
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
         Installment installment = installmentRepository.findById(installmentId)
                 .orElseThrow(() -> new NotFoundException("할부를 찾을 수 없습니다."));
