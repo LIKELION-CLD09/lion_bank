@@ -4,6 +4,7 @@ import likelion.project.lionbank.common.exception.ForbiddenException;
 import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.domain.Installment;
 import likelion.project.lionbank.dto.InstallmentRequest;
+import likelion.project.lionbank.dto.InstallmentUpdateRequest;
 import likelion.project.lionbank.repository.InstallmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,36 @@ public class InstallmentService {
         return installmentRepository.save(installment).getId();
     }
 
+    // Installment 수정 메서드
+    @Transactional
+    public void update(long installmentId, InstallmentUpdateRequest req, String username) {
+        Installment installment = checkInstallment(installmentId, username);
+        // 부분 수정 메서드이기 때문에 최종 값 기준으로 검증
+        int months = req.getInstallmentMonths() != null ? req.getInstallmentMonths() : installment.getInstallmentMonths();
+        int paid = req.getPaidInstallments() != null ? req.getPaidInstallments() : installment.getPaidInstallments();
+        if (months < paid) {
+            throw new IllegalArgumentException("납부 완료 회차가 전체 할부 개월 수 초과입니다.");
+        }
+        if (req.getAccountId() != null) {
+            installment.setAccount(checkAccount(req.getAccountId(), username));
+        }
+        if (req.getProductName() != null) {
+            installment.setProductName(req.getProductName());
+        }
+        if (req.getTotalAmount() != null) {
+            installment.setTotalAmount(req.getTotalAmount());
+        }
+        if (req.getInstallmentMonths() != null) {
+            installment.setInstallmentMonths(req.getInstallmentMonths());
+        }
+        if (req.getBillingAnchorDate() != null) {
+            installment.setBillingAnchorDate(req.getBillingAnchorDate());
+        }
+        if (req.getPaidInstallments() != null) {
+            installment.setPaidInstallments(req.getPaidInstallments());
+        }
+    }
+
     // 본인의 계좌인지, ACTIVE 상태의 존재하는 계좌인지 확인하는 메서드
     private Account checkAccount(long accountId, String username) {
         User user = userRepository.findByUsername(username)
@@ -48,5 +79,16 @@ public class InstallmentService {
         if (!account.getUser().getId().equals(user.getId())) throw new ForbiddenException("본인 계좌가 아닙니다.");
         if (!"ACTIVE".equals(account.getStatus())) throw new IllegalArgumentException("활성화되지 않은 계좌입니다.");
         return account;
+    }
+
+    // 해당 할부가 사용자의 할부인지 확인하는 메서드
+    private Installment checkInstallment(long installmentId, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
+        Installment installment = installmentRepository.findById(installmentId)
+                .orElseThrow(() -> new NotFoundException("할부를 찾을 수 없습니다."));
+        if (!installment.getAccount().getUser().getId().equals(user.getId())) throw new ForbiddenException("본인의 할부가 아닙니다.");
+        if (!"ACTIVE".equals(installment.getStatus())) throw new IllegalArgumentException("삭제된 할부입니다.");
+        return installment;
     }
 }
