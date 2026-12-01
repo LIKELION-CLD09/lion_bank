@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 회원 관련 비즈니스 로직.
  *
  * <p>예외는 팀 공통 GlobalExceptionHandler가 ApiResponse 실패 응답으로 바꾼다.
- * (DuplicateException → 409, IllegalArgumentException → 400)
+ * (DuplicateException → 409, NotFoundException → 404, IllegalArgumentException → 400)
  */
 @Service
 @RequiredArgsConstructor
@@ -43,8 +43,7 @@ public class UserService {
             throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
         }
 
-        // 대소문자만 다른 이메일로 중복 가입하지 못하도록 소문자로 맞춰서 검사·저장한다.
-        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        String email = normalizeEmail(request.email());
 
         if (userRepository.existsByLoginId(request.loginId())) {
             throw new DuplicateException("이미 사용 중인 아이디입니다.");
@@ -78,9 +77,7 @@ public class UserService {
      * @throws NotFoundException 로그인 이후 회원 정보가 삭제된 경우
      */
     public UserResponse getMyInfo(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new NotFoundException("회원 정보를 찾을 수 없습니다."));
-        return UserResponse.from(user);
+        return UserResponse.from(findUser(userId));
     }
 
     /**
@@ -123,6 +120,26 @@ public class UserService {
             throw new DuplicateException("이미 사용 중인 이메일입니다.");
         }
         return UserResponse.from(user);
+    }
+
+    /**
+     * 회원 탈퇴. 비밀번호를 확인한 뒤 회원 상태를 DELETED로 바꾼다.
+     *
+     * <p>계좌·거래 내역이 회원을 참조하므로 행을 지우지 않는다(소프트 삭제).
+     * 탈퇴한 회원은 로그인할 수 없고, 아이디·이메일은 유니크 제약 때문에 재사용할 수 없다.
+     * 세션 종료는 컨트롤러에서 처리한다.
+     *
+     * @throws IllegalArgumentException 비밀번호가 틀린 경우
+     */
+    @Transactional
+    public void withdraw(Long userId, String password) {
+        User user = findUser(userId);
+        verifyPassword(user, password);
+
+        // TODO(담당자): 계좌·구독·할부 기능 구현 후 탈퇴 가능 조건 검사 추가
+        //  예) 잔액이 남은 계좌, 진행 중인 할부가 있으면 탈퇴 불가. 활성 구독은 함께 해지 처리.
+
+        user.withdraw();
     }
 
     private void changeEmail(User user, String rawEmail) {
