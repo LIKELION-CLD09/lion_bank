@@ -1,5 +1,5 @@
 package likelion.project.lionbank.common;
 
 public enum InstallmentStatus {
-    ACTIVE, DELETED;
+    ACTIVE, DELETED, COMPLETED;
 }

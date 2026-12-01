@@ -1,6 +1,7 @@
 package likelion.project.lionbank.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import likelion.project.lionbank.common.InstallmentStatus;
 import likelion.project.lionbank.domain.Installment;
 import lombok.Getter;
 
@@ -24,6 +25,8 @@ public class InstallmentResponse {
     private final Integer paidInstallments;
     @Schema(description = "매월 결제일", example = "15")
     private final Integer billingAnchorDate;
+    @Schema(description = "할부 상태 (ACTIVE: 납부 중, COMPLETED: 납부 완료)", example = "ACTIVE")
+    private final InstallmentStatus status;
 
     public InstallmentResponse(Installment i) {
         this.id = i.getId();
@@ -34,5 +37,6 @@ public class InstallmentResponse {
         this.installmentMonths = i.getInstallmentMonths();
         this.paidInstallments = i.getPaidInstallments();
         this.billingAnchorDate = i.getBillingAnchorDate();
+        this.status = i.getStatus();
     }
 }

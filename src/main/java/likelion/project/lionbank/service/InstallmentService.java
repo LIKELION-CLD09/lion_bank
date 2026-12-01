@@ -73,6 +73,7 @@ public class InstallmentService {
         if (req.getPaidInstallments() != null) {
             installment.setPaidInstallments(req.getPaidInstallments());
         }
+        installment.setStatus(months == paid ? InstallmentStatus.COMPLETED : InstallmentStatus.ACTIVE);
     }
 
     // Installment 삭제 메서드
@@ -84,7 +85,7 @@ public class InstallmentService {
     // Installment 목록 조회 메서드
     @Transactional(readOnly = true)
     public List<InstallmentResponse> getList(String username) {
-        return installmentRepository.findByAccountUserUsernameAndStatus(username, InstallmentStatus.ACTIVE)
+        return installmentRepository.findByAccountUserUsernameAndStatusIn(username, List.of(InstallmentStatus.ACTIVE, InstallmentStatus.COMPLETED))
                 .stream()
                 .map(InstallmentResponse::new)
                 .toList();
@@ -108,7 +109,7 @@ public class InstallmentService {
         Installment installment = installmentRepository.findById(installmentId)
                 .orElseThrow(() -> new NotFoundException("할부를 찾을 수 없습니다."));
         if (!installment.getAccount().getUser().getId().equals(user.getId())) throw new ForbiddenException("본인의 할부가 아닙니다.");
-        if (installment.getStatus() != InstallmentStatus.ACTIVE) throw new IllegalArgumentException("삭제된 할부입니다.");
+        if (installment.getStatus() == InstallmentStatus.DELETED) throw new IllegalArgumentException("삭제된 할부입니다.");
         return installment;
     }
 }

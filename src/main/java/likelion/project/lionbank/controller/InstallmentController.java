@@ -32,7 +32,7 @@ public class InstallmentController {
     }
 
     // Installment 수정 endpoint
-    @Operation(summary = "할부 수정", description = "보낸 필드만 수정하므로, 수정하지 않을 필드는 불필요")
+    @Operation(summary = "할부 수정", description = "보낸 필드만 수정하므로, 수정하지 않을 필드는 불필요. 마지막 회차까지 납부하면 COMPLETED, 회차를 되돌리면 ACTIVE로 자동 변경")
     @PatchMapping("/{installmentId}")
     public ApiResponse<Void> updateInstallment(@Valid @RequestBody InstallmentUpdateRequest req,
                                                @PathVariable Long installmentId,
@@ -51,7 +51,7 @@ public class InstallmentController {
     }
 
     // Installment 목록 조회 endpoint
-    @Operation(summary = "할부 목록 조회")
+    @Operation(summary = "할부 목록 조회", description = "납부 중(ACTIVE)과 납부 완료(COMPLETED) 할부를 함께 조회")
     @GetMapping
     public ApiResponse<List<InstallmentResponse>> getInstallments(@AuthenticationPrincipal UserDetails user) {
         return ApiResponse.ok(installmentService.getList(user.getUsername()));

@@ -9,5 +9,7 @@ import java.util.List;
 
 public interface InstallmentRepository extends JpaRepository<Installment, Long> {
     @EntityGraph(attributePaths = "account")
-    List<Installment> findByAccountUserUsernameAndStatus(String username, InstallmentStatus status);
+    List<Installment> findByAccountUserUsernameAndStatusIn(String username, List<InstallmentStatus> statuses);
+
+    boolean existsByAccountIdAndStatus(Long accountId, InstallmentStatus status);
 }
