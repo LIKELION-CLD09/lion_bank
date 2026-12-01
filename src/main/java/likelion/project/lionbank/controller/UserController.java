@@ -65,12 +65,17 @@ public class UserController {
     }
 
     /**
-     * 회원 탈퇴. 비밀번호를 확인한 뒤 회원 상태를 DELETED로 바꾸고 바로 로그아웃시킨다.
+     * 회원 탈퇴. 비밀번호와 탈퇴 가능 조건을 확인한 뒤, 잔액 0원 계좌·활성 구독을 해지하고
+     * 회원 상태를 DELETED로 바꾼 다음 바로 로그아웃시킨다.
      *
      * <p>DELETE 요청이지만 비밀번호를 본문(JSON)으로 받는다. 비밀번호를 URL에 넣으면 서버 로그나
      * 브라우저 기록에 남을 수 있기 때문이다. (axios: {@code axios.delete(url, { data: { password } })})
      *
-     * @return 200 + { success: true }. 비밀번호 틀림 400(BAD_REQUEST), 비밀번호 미입력 400(VALIDATION_ERROR)
+     * <p>탈퇴가 거부되면(400·409) 예외가 여기까지 올라와 아래 로그아웃 줄이 실행되지 않으므로 세션은 유지된다.
+     * 사용자는 로그인 상태 그대로 잔액을 옮기는 등 조건을 정리한 뒤 다시 시도할 수 있다.
+     *
+     * @return 200 + { success: true }. 비밀번호 틀림 400(BAD_REQUEST), 비밀번호 미입력 400(VALIDATION_ERROR),
+     *         잔액이 남은 계좌·납부 중인 할부가 있음 409(CONFLICT)
      */
     @DeleteMapping("/info")
     public ResponseEntity<ApiResponse<Void>> withdraw(@AuthenticationPrincipal CustomUserDetails loginUser,
