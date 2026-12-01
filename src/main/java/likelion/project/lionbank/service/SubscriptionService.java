@@ -66,7 +66,7 @@ public class SubscriptionService {
     // Subscription 목록 조회 메서드
     @Transactional(readOnly = true)
     public List<SubscriptionResponse> getList(String username) {
-        return subscriptionRepository.findByAccountUserUsernameAndStatus(username, SubscriptionStatus.ACTIVE)
+        return subscriptionRepository.findByAccountUserLoginIdAndStatus(username, SubscriptionStatus.ACTIVE)
                 .stream()
                 .map(SubscriptionResponse::new)
                 .toList();
@@ -74,7 +74,7 @@ public class SubscriptionService {
 
     // 본인의 계좌인지, ACTIVE 상태의 존재하는 계좌인지 확인하는 메서드
     private Account checkAccount(long accountId, String username) {
-        User user = userRepository.findByUsername(username)
+        User user = userRepository.findByLoginId(username)
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
@@ -85,7 +85,7 @@ public class SubscriptionService {
 
     // 해당 정기 구독이 사용자의 정기 구독인지 확인하는 메서드
     private Subscription checkSubscription(long subscriptionId, String username) {
-        User user = userRepository.findByUsername(username)
+        User user = userRepository.findByLoginId(username)
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
         Subscription subscription = subscriptionRepository.findById(subscriptionId)
                 .orElseThrow(() -> new NotFoundException("정기 구독을 찾을 수 없습니다."));

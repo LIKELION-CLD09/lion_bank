@@ -10,7 +10,7 @@ import java.util.List;
 public interface SubscriptionRepository extends JpaRepository<Subscription, Long> {
 
     @EntityGraph(attributePaths = "account")
-    List<Subscription> findByAccountUserUsernameAndStatus(String username, SubscriptionStatus status);
+    List<Subscription> findByAccountUserLoginIdAndStatus(String username, SubscriptionStatus status);
 
     boolean existsByAccountIdAndStatus(Long accountId, SubscriptionStatus status);
 }
