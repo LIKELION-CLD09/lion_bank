@@ -36,7 +36,7 @@ public class Installment {
     @Column(nullable = false)
     private int billingAnchorDate;
 
-    @Column(nullable = true)
+    @Column(nullable = false)
     private int paidInstallments;
 
     @Column(nullable = false)
