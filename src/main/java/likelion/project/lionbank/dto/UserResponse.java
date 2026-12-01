@@ -1,6 +1,6 @@
-package likelion.project.lionbank.user.dto;
+package likelion.project.lionbank.dto;
 
-import likelion.project.lionbank.user.domain.User;
+import likelion.project.lionbank.domain.User;
 
 /**
  * 회원 정보 응답 본문.

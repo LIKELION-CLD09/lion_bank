@@ -1,4 +1,4 @@
-package likelion.project.lionbank.user.dto;
+package likelion.project.lionbank.dto;
 
 import jakarta.validation.constraints.NotBlank;
 

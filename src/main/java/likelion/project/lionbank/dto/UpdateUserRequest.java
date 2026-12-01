@@ -1,4 +1,4 @@
-package likelion.project.lionbank.user.dto;
+package likelion.project.lionbank.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.Email;

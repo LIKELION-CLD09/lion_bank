@@ -1,4 +1,4 @@
-package likelion.project.lionbank.user.controller;
+package likelion.project.lionbank.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -6,9 +6,9 @@ import jakarta.validation.Valid;
 import likelion.project.lionbank.common.ApiResponse;
 import likelion.project.lionbank.security.CustomUserDetails;
 import likelion.project.lionbank.security.SessionLogoutHandler;
-import likelion.project.lionbank.user.dto.LoginRequest;
-import likelion.project.lionbank.user.dto.UserResponse;
-import likelion.project.lionbank.user.service.UserService;
+import likelion.project.lionbank.dto.LoginRequest;
+import likelion.project.lionbank.dto.UserResponse;
+import likelion.project.lionbank.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
