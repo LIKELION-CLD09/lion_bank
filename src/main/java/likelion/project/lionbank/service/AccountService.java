@@ -17,6 +17,7 @@ import likelion.project.lionbank.repository.SubscriptionRepository;
 import likelion.project.lionbank.repository.InstallmentRepository;
 import likelion.project.lionbank.repository.UserRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -47,6 +48,7 @@ public class AccountService {
         }
 
         Account account = Account.builder()
+                .user(user)
                 .accountNumber(req.getAccountNumber())
                 .accountName(req.getAccountName())
                 .balance(req.getBalance())
@@ -140,8 +142,8 @@ public class AccountService {
         User user = userRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
-        if(account.getUser().getId().equals(user.getId()))
-            throw new DuplicateException("계좌 권한이 없습니다.");
+        if(!account.getUser().getId().equals(user.getId()))
+            throw new AccessDeniedException("계좌 권한이 없습니다.");
 
     }
 

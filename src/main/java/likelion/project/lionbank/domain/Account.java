@@ -51,7 +51,7 @@ public class Account {
 
     @PrePersist
     private void onCreate(){
-       this.balance = 0L;
+       if (this.balance == null) this.balance = 0L;
        this.status = AccountStatus.ACTIVE;
     }
 
