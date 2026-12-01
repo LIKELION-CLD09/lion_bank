@@ -1,12 +1,21 @@
 package likelion.project.lionbank.service;
 
+import java.util.List;
 import java.util.Locale;
+import likelion.project.lionbank.common.AccountStatus;
+import likelion.project.lionbank.common.InstallmentStatus;
+import likelion.project.lionbank.common.SubscriptionStatus;
+import likelion.project.lionbank.common.exception.ConflictException;
 import likelion.project.lionbank.common.exception.DuplicateException;
 import likelion.project.lionbank.common.exception.NotFoundException;
+import likelion.project.lionbank.domain.Account;
 import likelion.project.lionbank.domain.User;
 import likelion.project.lionbank.dto.SignupRequest;
 import likelion.project.lionbank.dto.UpdateUserRequest;
 import likelion.project.lionbank.dto.UserResponse;
+import likelion.project.lionbank.repository.AccountRepository;
+import likelion.project.lionbank.repository.InstallmentRepository;
+import likelion.project.lionbank.repository.SubscriptionRepository;
 import likelion.project.lionbank.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -18,14 +27,26 @@ import org.springframework.transaction.annotation.Transactional;
  * 회원 관련 비즈니스 로직.
  *
  * <p>예외는 팀 공통 GlobalExceptionHandler가 ApiResponse 실패 응답으로 바꾼다.
- * (DuplicateException → 409, NotFoundException → 404, IllegalArgumentException → 400)
+ * (DuplicateException·ConflictException → 409, NotFoundException → 404, IllegalArgumentException → 400)
  */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true) // 조회 메서드가 기본. 변경 메서드에만 @Transactional을 따로 붙인다.
 public class UserService {
 
+    /**
+     * 탈퇴 시 검사·해지 대상이 되는 "아직 열려 있는" 계좌 상태.
+     *
+     * <p>FREEZED(정지) 계좌도 돈이 들어 있을 수 있으므로 ACTIVE와 함께 검사한다.
+     * 이미 DELETED인 계좌는 해지가 끝난 것이라 제외한다.
+     */
+    private static final List<AccountStatus> OPEN_ACCOUNT_STATUSES =
+            List.of(AccountStatus.ACTIVE, AccountStatus.FREEZED);
+
     private final UserRepository userRepository;
+    private final AccountRepository accountRepository;
+    private final InstallmentRepository installmentRepository;
+    private final SubscriptionRepository subscriptionRepository;
     private final PasswordEncoder passwordEncoder;
 
     /**
@@ -123,23 +144,87 @@ public class UserService {
     }
 
     /**
-     * 회원 탈퇴. 비밀번호를 확인한 뒤 회원 상태를 DELETED로 바꾼다.
+     * 회원 탈퇴. 비밀번호를 확인하고 탈퇴 가능 조건을 검사한 뒤, 계좌·구독을 정리하고 회원 상태를 DELETED로 바꾼다.
      *
-     * <p>계좌·거래 내역이 회원을 참조하므로 행을 지우지 않는다(소프트 삭제).
+     * <p>처리 순서
+     * <ol>
+     *   <li>비밀번호 확인 (본인 확인 전에는 계좌 상태 같은 정보를 알려 주지 않기 위해 가장 먼저 한다)</li>
+     *   <li>탈퇴 불가 조건 검사: 잔액이 남은 계좌, 납부 중(ACTIVE)인 할부</li>
+     *   <li>잔액 0원인 열린 계좌(ACTIVE·FREEZED)를 DELETED로 해지</li>
+     *   <li>활성 구독을 DELETED로 해지</li>
+     *   <li>회원 상태를 DELETED로 변경</li>
+     * </ol>
+     *
+     * <p>메서드 전체가 하나의 트랜잭션이라, 중간에 예외가 나면 계좌·구독 해지까지 모두 롤백된다.
+     * 계좌·구독·회원 모두 행을 지우지 않고 상태만 바꾼다(소프트 삭제). 거래 내역이 이들을 참조하기 때문이다.
      * 탈퇴한 회원은 로그인할 수 없고, 아이디·이메일은 유니크 제약 때문에 재사용할 수 없다.
      * 세션 종료는 컨트롤러에서 처리한다.
      *
      * @throws IllegalArgumentException 비밀번호가 틀린 경우
+     * @throws ConflictException        잔액이 남은 계좌나 납부 중인 할부가 있는 경우
      */
     @Transactional
     public void withdraw(Long userId, String password) {
         User user = findUser(userId);
         verifyPassword(user, password);
 
-        // TODO(담당자): 계좌·구독·할부 기능 구현 후 탈퇴 가능 조건 검사 추가
-        //  예) 잔액이 남은 계좌, 진행 중인 할부가 있으면 탈퇴 불가. 활성 구독은 함께 해지 처리.
+        // 열린 계좌를 비관적 락(SELECT ... FOR UPDATE)으로 읽는다.
+        // 잔액 확인과 해지 사이에 입금·송금이 끼어들어 "잔액이 있는 채로 해지"되는 일을 막기 위해서다.
+        List<Account> openAccounts =
+                accountRepository.findAllForUpdateByUserIdAndStatusIn(userId, OPEN_ACCOUNT_STATUSES);
+
+        // 상태를 바꾸기 전에 막아야 할 조건부터 모두 검사한다. (검사 → 변경 순서를 지켜야 읽기 쉽다)
+        validateWithdrawable(userId, openAccounts);
+
+        closeAccounts(openAccounts);
+        cancelActiveSubscriptions(userId);
 
         user.withdraw();
+    }
+
+    /**
+     * 탈퇴를 막아야 하는 조건이 있으면 ConflictException을 던진다.
+     *
+     * <p>사용자가 무엇을 정리해야 하는지 알 수 있도록 원인별로 다른 메시지를 준다.
+     * 잔액 검사를 먼저 하는 이유: 잔액은 사용자가 바로 옮길 수 있지만, 할부는 다 낼 때까지 기다려야 하므로
+     * 해결하기 쉬운 쪽부터 알려 준다.
+     */
+    private void validateWithdrawable(Long userId, List<Account> openAccounts) {
+        // balance는 nullable=false 컬럼이라 null 검사 없이 비교한다.
+        boolean hasRemainingBalance = openAccounts.stream()
+                .anyMatch(account -> account.getBalance() > 0);
+        if (hasRemainingBalance) {
+            throw new ConflictException("잔액이 남아 있는 계좌가 있어 탈퇴할 수 없습니다. 잔액을 모두 옮긴 뒤 다시 시도해 주세요.");
+        }
+
+        // 할부는 계좌에 연결되어 있으므로 "이 회원의 계좌에 걸린 ACTIVE 할부"가 하나라도 있는지 본다.
+        // 이미 해지된 계좌에 남은 ACTIVE 할부도 납부 의무가 끝나지 않은 것이라 함께 막는다.
+        if (installmentRepository.existsByAccountUserIdAndStatus(userId, InstallmentStatus.ACTIVE)) {
+            throw new ConflictException("납부 중인 할부가 있어 탈퇴할 수 없습니다. 할부가 끝난 뒤 다시 시도해 주세요.");
+        }
+    }
+
+    /**
+     * 잔액이 0원인 열린 계좌를 모두 해지(DELETED)한다.
+     *
+     * <p>validateWithdrawable을 통과했으므로 여기 들어온 계좌는 모두 잔액이 0원이다.
+     * 변경 감지로 트랜잭션 커밋 시 UPDATE가 실행되므로 save()를 다시 호출하지 않는다.
+     */
+    private void closeAccounts(List<Account> openAccounts) {
+        // Account에는 별도의 해지 메서드가 없어, 다른 서비스와 같은 방식으로 setter를 쓴다.
+        openAccounts.forEach(account -> account.setStatus(AccountStatus.DELETED));
+    }
+
+    /**
+     * 이 회원의 계좌에 걸린 활성 구독을 모두 해지(DELETED)한다.
+     *
+     * <p>SubscriptionService.delete()는 구독 하나씩, 로그인 아이디로 본인 확인을 하는 API용 메서드라
+     * 여기서는 쓰지 않고 같은 방식(상태를 DELETED로 변경)으로 직접 처리한다.
+     * 벌크 UPDATE 쿼리 대신 변경 감지를 쓰는 이유: 벌크 쿼리는 @UpdateTimestamp(updatedAt)가 갱신되지 않는다.
+     */
+    private void cancelActiveSubscriptions(Long userId) {
+        subscriptionRepository.findByAccountUserIdAndStatus(userId, SubscriptionStatus.ACTIVE)
+                .forEach(subscription -> subscription.setStatus(SubscriptionStatus.DELETED));
     }
 
     private void changeEmail(User user, String rawEmail) {
