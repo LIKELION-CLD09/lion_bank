@@ -82,7 +82,11 @@ public class AccountService {
     @Transactional
     public void deleteAccount(Long id, String userName) {
 
-        Account account = checkAccount(id);
+        Account account = accountRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
+        if(account.getStatus().equals(AccountStatus.DELETED))
+            throw new NotFoundException("해지된 계좌입니다.");
+
         authAccount(account, userName);
 
         if(account.getBalance() != 0)
