@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import likelion.project.lionbank.common.ApiResponse;
 import likelion.project.lionbank.security.CustomUserDetails;
+import likelion.project.lionbank.security.SessionLogoutHandler;
 import likelion.project.lionbank.user.dto.LoginRequest;
 import likelion.project.lionbank.user.dto.UserResponse;
 import likelion.project.lionbank.user.service.UserService;
@@ -16,8 +17,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
-import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
-import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,16 +36,12 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
+    private final SessionLogoutHandler sessionLogoutHandler;
     private final UserService userService;
 
     // 초기값이 있는 final 필드는 @RequiredArgsConstructor 생성자 주입 대상에서 빠진다.
     private final SecurityContextHolderStrategy securityContextHolderStrategy =
             SecurityContextHolder.getContextHolderStrategy();
-    /** 세션 무효화 + 현재 요청의 인증 정보 제거 */
-    private final SecurityContextLogoutHandler securityContextLogoutHandler = new SecurityContextLogoutHandler();
-    /** 브라우저에 남은 세션 쿠키 삭제 */
-    private final CookieClearingLogoutHandler cookieClearingLogoutHandler =
-            new CookieClearingLogoutHandler("JSESSIONID");
 
     /**
      * 로그인. 성공하면 세션에 인증 정보를 저장하고 회원 정보를 반환한다.
@@ -86,9 +81,7 @@ public class AuthController {
      */
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Void>> logout(HttpServletRequest request, HttpServletResponse response) {
-        Authentication authentication = securityContextHolderStrategy.getContext().getAuthentication();
-        securityContextLogoutHandler.logout(request, response, authentication);
-        cookieClearingLogoutHandler.logout(request, response, authentication);
+        sessionLogoutHandler.logout(request, response);
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 }
