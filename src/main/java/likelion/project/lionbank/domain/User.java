@@ -1,4 +1,4 @@
-package likelion.project.lionbank.user.domain;
+package likelion.project.lionbank.domain;
 
 import jakarta.persistence.*;
 import likelion.project.lionbank.common.entity.BaseTimeEntity;

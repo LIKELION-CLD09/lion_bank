@@ -1,6 +1,6 @@
-package likelion.project.lionbank.user.repository;
+package likelion.project.lionbank.repository;
 
-import likelion.project.lionbank.user.domain.User;
+import likelion.project.lionbank.domain.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

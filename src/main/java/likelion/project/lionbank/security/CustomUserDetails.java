@@ -1,6 +1,6 @@
 package likelion.project.lionbank.security;
 
-import likelion.project.lionbank.user.domain.User;
+import likelion.project.lionbank.domain.User;
 import lombok.Getter;
 import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.GrantedAuthority;

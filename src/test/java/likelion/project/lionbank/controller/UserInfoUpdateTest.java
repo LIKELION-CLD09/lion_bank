@@ -1,7 +1,7 @@
-package likelion.project.lionbank.user.controller;
+package likelion.project.lionbank.controller;
 
-import likelion.project.lionbank.user.domain.User;
-import likelion.project.lionbank.user.repository.UserRepository;
+import likelion.project.lionbank.domain.User;
+import likelion.project.lionbank.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

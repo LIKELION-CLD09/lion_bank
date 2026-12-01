@@ -1,4 +1,4 @@
-package likelion.project.lionbank.user.domain;
+package likelion.project.lionbank.domain;
 
 /**
  * 회원 상태.

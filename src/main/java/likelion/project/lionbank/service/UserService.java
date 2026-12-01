@@ -1,13 +1,13 @@
-package likelion.project.lionbank.user.service;
+package likelion.project.lionbank.service;
 
 import java.util.Locale;
 import likelion.project.lionbank.common.exception.DuplicateException;
 import likelion.project.lionbank.common.exception.NotFoundException;
-import likelion.project.lionbank.user.domain.User;
-import likelion.project.lionbank.user.dto.SignupRequest;
-import likelion.project.lionbank.user.dto.UpdateUserRequest;
-import likelion.project.lionbank.user.dto.UserResponse;
-import likelion.project.lionbank.user.repository.UserRepository;
+import likelion.project.lionbank.domain.User;
+import likelion.project.lionbank.dto.SignupRequest;
+import likelion.project.lionbank.dto.UpdateUserRequest;
+import likelion.project.lionbank.dto.UserResponse;
+import likelion.project.lionbank.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;

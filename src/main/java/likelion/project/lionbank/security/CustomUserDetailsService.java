@@ -1,6 +1,6 @@
 package likelion.project.lionbank.security;
 
-import likelion.project.lionbank.user.repository.UserRepository;
+import likelion.project.lionbank.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

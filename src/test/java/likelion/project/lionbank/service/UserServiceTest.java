@@ -1,21 +1,13 @@
-package likelion.project.lionbank.user.service;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+package likelion.project.lionbank.service;
 
 import likelion.project.lionbank.common.exception.DuplicateException;
 import likelion.project.lionbank.common.exception.NotFoundException;
-import likelion.project.lionbank.user.domain.User;
-import likelion.project.lionbank.user.domain.UserStatus;
-import likelion.project.lionbank.user.dto.SignupRequest;
-import likelion.project.lionbank.user.dto.UpdateUserRequest;
-import likelion.project.lionbank.user.dto.UserResponse;
-import likelion.project.lionbank.user.repository.UserRepository;
+import likelion.project.lionbank.domain.User;
+import likelion.project.lionbank.domain.UserStatus;
+import likelion.project.lionbank.dto.SignupRequest;
+import likelion.project.lionbank.dto.UpdateUserRequest;
+import likelion.project.lionbank.dto.UserResponse;
+import likelion.project.lionbank.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +19,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.*;
 
 /**
  * UserService 단위 테스트.
@@ -136,7 +134,6 @@ class UserServiceTest {
                 .hasMessage("회원 정보를 찾을 수 없습니다.");
     }
 
-
     // ===== 정보 수정 =====
 
     @Test
@@ -227,6 +224,33 @@ class UserServiceTest {
                 updateRequest("password123", null, null, "password123", "password123")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("현재 비밀번호와 다른 비밀번호를 입력해 주세요.");
+    }
+
+    // ===== 회원 탈퇴 =====
+
+    @Test
+    @DisplayName("비밀번호가 맞으면 회원 상태를 DELETED로 바꾼다")
+    void withdraw_success() {
+        User user = savedUser();
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("password123", "encoded-password")).willReturn(true);
+
+        userService.withdraw(1L, "password123");
+
+        assertThat(user.getStatus()).isEqualTo(UserStatus.DELETED);
+    }
+
+    @Test
+    @DisplayName("비밀번호가 틀리면 탈퇴하지 않는다")
+    void withdraw_wrongPassword() {
+        User user = savedUser();
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("wrong-password1", "encoded-password")).willReturn(false);
+
+        assertThatThrownBy(() -> userService.withdraw(1L, "wrong-password1"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 비밀번호가 일치하지 않습니다.");
+        assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
     }
 
     /** DB에 저장되어 있는 회원을 흉내 낸다. 비밀번호 해시는 "encoded-password"로 고정한다. */
