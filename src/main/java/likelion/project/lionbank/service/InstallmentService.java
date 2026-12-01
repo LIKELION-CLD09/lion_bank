@@ -4,6 +4,7 @@ import likelion.project.lionbank.common.exception.ForbiddenException;
 import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.domain.Installment;
 import likelion.project.lionbank.dto.InstallmentRequest;
+import likelion.project.lionbank.dto.InstallmentResponse;
 import likelion.project.lionbank.dto.InstallmentUpdateRequest;
 import likelion.project.lionbank.repository.InstallmentRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,8 @@ import likelion.project.lionbank.repository.AccountRepository;
 import likelion.project.lionbank.repository.UserRepository;
 import likelion.project.lionbank.domain.Account;
 import likelion.project.lionbank.domain.User;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -85,6 +88,15 @@ public class InstallmentService {
         if (!account.getUser().getId().equals(user.getId())) throw new ForbiddenException("본인 계좌가 아닙니다.");
         if (!"ACTIVE".equals(account.getStatus())) throw new IllegalArgumentException("활성화되지 않은 계좌입니다.");
         return account;
+    }
+
+    // Installment 목록 조회 메서드
+    @Transactional(readOnly = true)
+    public List<InstallmentResponse> getList(String username){
+        return installmentRepository.findByAccountUserUsernameAndStatus(username, "ACTIVE")
+                .stream()
+                .map(InstallmentResponse::new)
+                .toList();
     }
 
     // 해당 할부가 사용자의 할부인지 확인하는 메서드
