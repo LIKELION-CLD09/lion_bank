@@ -59,9 +59,8 @@ public class AccountService {
         User user = userRepository.findByUsername(userName)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
-
         return accountRepository
-                .findByUserId(user.getId())
+                .findByUserIdAndStatusNot(user.getId(), AccountStatus.DELETED)
                 .stream()
                 .map(AccountListResponse::new)
                 .toList();

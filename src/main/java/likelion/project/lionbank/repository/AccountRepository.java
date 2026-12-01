@@ -1,5 +1,6 @@
 package likelion.project.lionbank.repository;
 
+import likelion.project.lionbank.common.AccountStatus;
 import likelion.project.lionbank.domain.Account;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -19,5 +20,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
             "AND a.userId = :userId " +
             "ORDER BY a.createdAt DESC")
     List<Account> findByUserId(@Param("userId") Long userId);
+
+    List<Account> findByUserIdAndStatusNot(Long userId, AccountStatus status);
 
 }
