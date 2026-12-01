@@ -32,4 +32,12 @@ public class InstallmentController {
         installmentService.update(installmentId, req, user.getUsername());
         return ApiResponse.ok(null);
     }
+
+    // Installment 삭제 endpoint
+    @DeleteMapping("/{installmentId}")
+    public ApiResponse<Void> deleteInstallment(@PathVariable Long installmentId,
+                                               @AuthenticationPrincipal UserDetails user){
+        installmentService.delete(installmentId, user.getUsername());
+        return ApiResponse.ok(null);
+    }
 }

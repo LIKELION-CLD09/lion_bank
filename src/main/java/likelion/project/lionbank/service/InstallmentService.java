@@ -70,6 +70,12 @@ public class InstallmentService {
         }
     }
 
+    // Installment 삭제 메서드
+    @Transactional
+    public void delete(long installmentId, String username) {
+        checkInstallment(installmentId, username).setStatus("DELETED");
+    }
+
     // 본인의 계좌인지, ACTIVE 상태의 존재하는 계좌인지 확인하는 메서드
     private Account checkAccount(long accountId, String username) {
         User user = userRepository.findByUsername(username)
