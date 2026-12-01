@@ -56,9 +56,6 @@ public class Account {
 
     public void update(AccountRequest req){
         this.accountName = req.getAccountName();
-        this.bankName = req.getBankName();
-        this.accountNumber = req.getAccountNumber();
-        this.balance = req.getBalance();
     }
 
     public void deposit(Long amount){
