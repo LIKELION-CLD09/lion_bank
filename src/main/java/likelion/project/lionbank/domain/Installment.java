@@ -34,10 +34,10 @@ public class Installment {
     private int installmentMonths;
 
     @Column(nullable = false)
-    private LocalDate firstPaymentDate;
+    private int billingAnchorDate;
 
     @Column(nullable = true)
-    private LocalDate delayedDate;
+    private int paidInstallments;
 
     @Column(nullable = false)
     private String status;
