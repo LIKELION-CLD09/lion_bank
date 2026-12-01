@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
  * 서비스 회원(users 테이블).
  *
  * <p>외부에서 필드를 임의로 바꾸지 못하도록 setter를 두지 않는다.
- * 상태 변경이 필요하면 의미가 드러나는 메서드(예: 탈퇴 처리)를 추가해서 바꾼다.
+ * 상태 변경은 {@link #withdraw()}처럼 의미가 드러나는 메서드로만 한다.
  */
 @Entity
 @Table(
@@ -66,4 +66,19 @@ public class User extends BaseTimeEntity {
     public static User create(String loginId, String email, String encodedPassword, String name) {
         return new User(loginId, email, encodedPassword, name);
     }
+
+    /**
+     * 회원을 탈퇴 상태로 바꾼다. 탈퇴한 회원은 로그인할 수 없다.
+     *
+     * <p>잔액·구독·할부가 남아 있는지 같은 탈퇴 가능 조건은 호출하는 서비스에서 먼저 확인해야 한다.
+     */
+    public void withdraw() {
+        this.status = UserStatus.DELETED;
+    }
+
+    /** 로그인 가능 여부 판단에 사용한다. */
+    public boolean isActive() {
+        return status == UserStatus.ACTIVE;
+    }
+
 }
