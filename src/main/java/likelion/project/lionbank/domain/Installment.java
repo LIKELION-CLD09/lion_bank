@@ -1,11 +1,11 @@
 package likelion.project.lionbank.domain;
 
 import jakarta.persistence.*;
+import likelion.project.lionbank.common.InstallmentStatus;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import likelion.project.lionbank.domain.Account;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -39,8 +39,9 @@ public class Installment {
     @Column(nullable = false)
     private int paidInstallments;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status;
+    private InstallmentStatus status;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -52,6 +53,6 @@ public class Installment {
 
     @PrePersist
     void onCreate() {
-        this.status = "ACTIVE";
+        this.status = InstallmentStatus.ACTIVE;
     }
 }

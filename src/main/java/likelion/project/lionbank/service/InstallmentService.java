@@ -1,5 +1,6 @@
 package likelion.project.lionbank.service;
 
+import likelion.project.lionbank.common.InstallmentStatus;
 import likelion.project.lionbank.common.exception.ForbiddenException;
 import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.domain.Installment;
@@ -14,6 +15,7 @@ import likelion.project.lionbank.repository.AccountRepository;
 import likelion.project.lionbank.repository.UserRepository;
 import likelion.project.lionbank.domain.Account;
 import likelion.project.lionbank.domain.User;
+import likelion.project.lionbank.common.AccountStatus;
 
 import java.util.List;
 
@@ -76,13 +78,13 @@ public class InstallmentService {
     // Installment 삭제 메서드
     @Transactional
     public void delete(long installmentId, String username) {
-        checkInstallment(installmentId, username).setStatus("DELETED");
+        checkInstallment(installmentId, username).setStatus(InstallmentStatus.DELETED);
     }
 
     // Installment 목록 조회 메서드
     @Transactional(readOnly = true)
     public List<InstallmentResponse> getList(String username) {
-        return installmentRepository.findByAccountUserUsernameAndStatus(username, "ACTIVE")
+        return installmentRepository.findByAccountUserUsernameAndStatus(username, InstallmentStatus.ACTIVE)
                 .stream()
                 .map(InstallmentResponse::new)
                 .toList();
@@ -95,7 +97,7 @@ public class InstallmentService {
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
         if (!account.getUser().getId().equals(user.getId())) throw new ForbiddenException("본인 계좌가 아닙니다.");
-        if (!"ACTIVE".equals(account.getStatus())) throw new IllegalArgumentException("활성화되지 않은 계좌입니다.");
+        if (account.getStatus() != AccountStatus.ACTIVE) throw new IllegalArgumentException("활성화되지 않은 계좌입니다.");
         return account;
     }
 
@@ -106,7 +108,7 @@ public class InstallmentService {
         Installment installment = installmentRepository.findById(installmentId)
                 .orElseThrow(() -> new NotFoundException("할부를 찾을 수 없습니다."));
         if (!installment.getAccount().getUser().getId().equals(user.getId())) throw new ForbiddenException("본인의 할부가 아닙니다.");
-        if (!"ACTIVE".equals(installment.getStatus())) throw new IllegalArgumentException("삭제된 할부입니다.");
+        if (installment.getStatus() != InstallmentStatus.ACTIVE) throw new IllegalArgumentException("삭제된 할부입니다.");
         return installment;
     }
 }
