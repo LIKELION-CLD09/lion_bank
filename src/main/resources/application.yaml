@@ -22,3 +22,9 @@ management:
   endpoint:
     health:
       show-details: always
+# 우리 앱 전용 설정 (CorsConfig가 읽는다)
+app:
+  cors:
+    # API 호출을 허용할 React 주소. 여러 개는 쉼표로 구분한다. ("- 주소" 목록 형식으로 쓰면 읽히지 않는다)
+    # 배포 시에는 환경 변수 APP_CORS_ALLOWED_ORIGINS로 실제 프론트엔드 주소를 넣는다.
+    allowed-origins: http://localhost:3000
