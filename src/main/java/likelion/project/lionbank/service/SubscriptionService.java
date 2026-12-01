@@ -1,5 +1,6 @@
 package likelion.project.lionbank.service;
 
+import likelion.project.lionbank.common.SubscriptionStatus;
 import likelion.project.lionbank.domain.Subscription;
 import likelion.project.lionbank.dto.SubscriptionRequest;
 import likelion.project.lionbank.dto.SubscriptionResponse;
@@ -15,6 +16,7 @@ import likelion.project.lionbank.repository.AccountRepository;
 import likelion.project.lionbank.repository.UserRepository;
 import likelion.project.lionbank.domain.Account;
 import likelion.project.lionbank.domain.User;
+import likelion.project.lionbank.common.AccountStatus;
 
 @Service
 @RequiredArgsConstructor
@@ -58,13 +60,13 @@ public class SubscriptionService {
     // Subscription 삭제 메서드
     @Transactional
     public void delete(long subscriptionId, String username) {
-        checkSubscription(subscriptionId, username).setStatus("DELETED");
+        checkSubscription(subscriptionId, username).setStatus(SubscriptionStatus.DELETED);
     }
 
     // Subscription 목록 조회 메서드
     @Transactional(readOnly = true)
     public List<SubscriptionResponse> getList(String username) {
-        return subscriptionRepository.findByAccountUserUsernameAndStatus(username, "ACTIVE")
+        return subscriptionRepository.findByAccountUserUsernameAndStatus(username, SubscriptionStatus.ACTIVE)
                 .stream()
                 .map(SubscriptionResponse::new)
                 .toList();
@@ -77,7 +79,7 @@ public class SubscriptionService {
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
         if (!account.getUser().getId().equals(user.getId())) throw new ForbiddenException("본인 계좌가 아닙니다.");
-        if (!"ACTIVE".equals(account.getStatus())) throw new IllegalArgumentException("활성화되지 않은 계좌입니다.");
+        if (account.getStatus() != AccountStatus.ACTIVE) throw new IllegalArgumentException("활성화되지 않은 계좌입니다.");
         return account;
     }
 
@@ -88,7 +90,7 @@ public class SubscriptionService {
         Subscription subscription = subscriptionRepository.findById(subscriptionId)
                 .orElseThrow(() -> new NotFoundException("정기 구독을 찾을 수 없습니다."));
         if (!subscription.getAccount().getUser().getId().equals(user.getId())) throw new ForbiddenException("본인의 구독이 아닙니다.");
-        if (!"ACTIVE".equals(subscription.getStatus())) throw new IllegalArgumentException("삭제된 정기 구독입니다.");
+        if (subscription.getStatus() != SubscriptionStatus.ACTIVE) throw new IllegalArgumentException("삭제된 정기 구독입니다.");
         return subscription;
     }
 }

@@ -1,6 +1,7 @@
 package likelion.project.lionbank.domain;
 
 import jakarta.persistence.*;
+import likelion.project.lionbank.common.SubscriptionStatus;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -32,8 +33,9 @@ public class Subscription {
     @Column(nullable = false)
     private int billingAnchorDate;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status;
+    private SubscriptionStatus status;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -45,6 +47,6 @@ public class Subscription {
 
     @PrePersist
     void onCreate() {
-        this.status = "ACTIVE";
+        this.status = SubscriptionStatus.ACTIVE;
     }
 }
