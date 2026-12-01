@@ -48,8 +48,19 @@ public class AccountController {
     // 계좌 상세 조회
     @Operation(summary = "계좌 상세 조회", description = "계좌의 상세 정보를 확인합니다.")
     @GetMapping("/{accountId}")
-    public ApiResponse<AccountDetailResponse> getAccountInfo(@PathVariable Long accountId){
-        return ApiResponse.ok(accountService.getAccountInfo(accountId));
+    public ApiResponse<AccountDetailResponse> getAccountInfo(@PathVariable Long accountId,
+                                                             @AuthenticationPrincipal UserDetails user){
+        return ApiResponse.ok(accountService.getAccountInfo(accountId, user.getUsername()));
+    }
+
+    // 계좌 정보 수정
+    @Operation(summary = "계좌 정보 수정", description = "계좌명을 수정합니다.")
+    @PostMapping("/{accountId}")
+    public ApiResponse<Long> updateAccount(@PathVariable Long accountId,
+                                           @Valid @RequestBody AccountRequest req,
+                                           @AuthenticationPrincipal UserDetails user){
+        accountService.updateAccount(accountId, user.getUsername(), req);
+        return ApiResponse.ok(null);
     }
 
 }

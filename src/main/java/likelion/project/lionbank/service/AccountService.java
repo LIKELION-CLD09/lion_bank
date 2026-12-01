@@ -69,9 +69,10 @@ public class AccountService {
 
     // 계좌 상세 조회
     @Transactional
-    public AccountDetailResponse getAccountInfo(Long id){
+    public AccountDetailResponse getAccountInfo(Long id, String userName){
 
         Account account = checkAccount(id);
+        authAccount(account, userName);
 
         return new AccountDetailResponse(account);
 
@@ -125,7 +126,6 @@ public class AccountService {
 
     // 사용자 권한 확인
     public void authAccount(Account account, String userName){
-
 
         User user = userRepository.findByUsername(userName)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
