@@ -9,6 +9,8 @@ import likelion.project.lionbank.dto.AccountListResponse;
 import likelion.project.lionbank.dto.AccountRequest;
 import likelion.project.lionbank.dto.AccountDetailResponse;
 import likelion.project.lionbank.repository.AccountRepository;
+import likelion.project.lionbank.repository.SubscriptionRepository;
+import likelion.project.lionbank.repository.InstallmentRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -85,10 +87,9 @@ public class AccountService {
         if(account.getBalance() != 0)
             throw new IllegalArgumentException("계좌에 잔액이 남아있습니다.");
 
-        if(!subscriptionRepository.existsByAccountId)
+        if (subscriptionRepository.existsByAccountIdAndStatus(account.getId(), SubscriptionStatus.ACTIVE))
             throw new IllegalArgumentException("구독을 해지해야 합니다.");
-
-        if(!installmentsRepository.existsByAccountId)
+        if (installmentRepository.existsByAccountIdAndStatus(account.getId(), InstallmentStatus.ACTIVE))
             throw new IllegalArgumentException("할부를 납부해야 합니다.");
 
         account.setStatus(AccountStatus.DELETED);
