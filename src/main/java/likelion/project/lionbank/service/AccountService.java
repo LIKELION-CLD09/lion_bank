@@ -47,6 +47,7 @@ public class AccountService {
         }
 
         Account account = Account.builder()
+                .user(user)
                 .accountNumber(req.getAccountNumber())
                 .accountName(req.getAccountName())
                 .balance(req.getBalance())
@@ -140,7 +141,7 @@ public class AccountService {
         User user = userRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
-        if(account.getUser().getId().equals(user.getId()))
+        if(!account.getUser().getId().equals(user.getId()))
             throw new DuplicateException("계좌 권한이 없습니다.");
 
     }

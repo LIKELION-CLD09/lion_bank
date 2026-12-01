@@ -4,6 +4,8 @@ import jakarta.validation.constraints.*;
 import lombok.*;
 
 @Getter
+@AllArgsConstructor
+@NoArgsConstructor
 @Builder
 public class AccountCreateRequest {
 
@@ -13,7 +15,6 @@ public class AccountCreateRequest {
     @NotBlank @Size(max = 100)
     private String accountName;
 
-    @NotBlank
     private Long balance;
 
     @NotBlank @Size(max = 100)

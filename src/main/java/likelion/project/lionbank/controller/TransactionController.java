@@ -7,6 +7,7 @@ import likelion.project.lionbank.dto.TransactionItem;
 import likelion.project.lionbank.dto.TransactionResponse;
 import likelion.project.lionbank.service.TransactionService;
 import lombok.AllArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -28,6 +29,7 @@ public class TransactionController {
             @AuthenticationPrincipal UserDetails user,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long accountId,
+            @ParameterObject
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable){
         return ApiResponse.ok(transactionService.getTransactionList(
                 user.getUsername(), keyword, accountId, pageable));
