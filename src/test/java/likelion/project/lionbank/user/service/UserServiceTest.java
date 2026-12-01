@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import likelion.project.lionbank.common.exception.DuplicateException;
+import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.user.domain.User;
 import likelion.project.lionbank.user.domain.UserStatus;
 import likelion.project.lionbank.user.dto.SignupRequest;
@@ -23,6 +24,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
 
 /**
  * UserService 단위 테스트.
@@ -108,6 +111,28 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.signup(request))
                 .isInstanceOf(DuplicateException.class)
                 .hasMessage("이미 사용 중인 아이디 또는 이메일입니다.");
+    }
+
+    @Test
+    @DisplayName("내 정보 조회 시 회원 정보를 반환한다")
+    void getMyInfo_success() {
+        User user = User.create("lion01", "lion@example.com", "encoded-password", "라이언");
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+
+        UserResponse response = userService.getMyInfo(1L);
+
+        assertThat(response.loginId()).isEqualTo("lion01");
+        assertThat(response.name()).isEqualTo("라이언");
+    }
+
+    @Test
+    @DisplayName("로그인 이후 회원 정보가 사라졌다면 NotFoundException이 발생한다")
+    void getMyInfo_notFound() {
+        given(userRepository.findById(1L)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.getMyInfo(1L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("회원 정보를 찾을 수 없습니다.");
     }
 
     private SignupRequest signupRequest(String loginId, String email, String password, String passwordConfirm) {
