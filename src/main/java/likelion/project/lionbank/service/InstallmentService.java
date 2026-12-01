@@ -79,6 +79,15 @@ public class InstallmentService {
         checkInstallment(installmentId, username).setStatus("DELETED");
     }
 
+    // Installment 목록 조회 메서드
+    @Transactional(readOnly = true)
+    public List<InstallmentResponse> getList(String username) {
+        return installmentRepository.findByAccountUserUsernameAndStatus(username, "ACTIVE")
+                .stream()
+                .map(InstallmentResponse::new)
+                .toList();
+    }
+
     // 본인의 계좌인지, ACTIVE 상태의 존재하는 계좌인지 확인하는 메서드
     private Account checkAccount(long accountId, String username) {
         User user = userRepository.findByUsername(username)
@@ -88,15 +97,6 @@ public class InstallmentService {
         if (!account.getUser().getId().equals(user.getId())) throw new ForbiddenException("본인 계좌가 아닙니다.");
         if (!"ACTIVE".equals(account.getStatus())) throw new IllegalArgumentException("활성화되지 않은 계좌입니다.");
         return account;
-    }
-
-    // Installment 목록 조회 메서드
-    @Transactional(readOnly = true)
-    public List<InstallmentResponse> getList(String username){
-        return installmentRepository.findByAccountUserUsernameAndStatus(username, "ACTIVE")
-                .stream()
-                .map(InstallmentResponse::new)
-                .toList();
     }
 
     // 해당 할부가 사용자의 할부인지 확인하는 메서드
