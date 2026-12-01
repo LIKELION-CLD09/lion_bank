@@ -4,8 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-// Account Entity import 추가 예정
-
+import likelion.project.lionbank.domain.Account;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 

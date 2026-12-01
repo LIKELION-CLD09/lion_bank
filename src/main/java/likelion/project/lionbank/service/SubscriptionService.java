@@ -11,10 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 import likelion.project.lionbank.common.exception.*;
 
 import java.util.List;
-// AccountRepository import 추가 예정
-// UserRepository import 추가 예정
-// Account Entity import 추가 예정
-// User Entity import 추가 예정
+import likelion.project.lionbank.repository.AccountRepository;
+import likelion.project.lionbank.repository.UserRepository;
+import likelion.project.lionbank.domain.Account;
+import likelion.project.lionbank.domain.User;
 
 @Service
 @RequiredArgsConstructor
