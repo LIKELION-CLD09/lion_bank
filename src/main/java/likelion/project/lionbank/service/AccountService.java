@@ -1,6 +1,6 @@
 package likelion.project.lionbank.service;
 
-import jakarta.transaction.Transactional;
+import likelion.project.lionbank.common.AccountNumberGenerator;
 import likelion.project.lionbank.common.AccountStatus;
 import likelion.project.lionbank.common.InstallmentStatus;
 import likelion.project.lionbank.common.SubscriptionStatus;
@@ -17,9 +17,9 @@ import likelion.project.lionbank.repository.SubscriptionRepository;
 import likelion.project.lionbank.repository.InstallmentRepository;
 import likelion.project.lionbank.repository.UserRepository;
 import lombok.AllArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -31,6 +31,7 @@ public class AccountService {
     private final SubscriptionRepository subscriptionRepository;
     private final InstallmentRepository installmentRepository;
     private final UserRepository userRepository;
+    private final AccountNumberGenerator accountNumberGenerator;
 
     /* ----------------------- 계좌 method ----------------------- */
 
@@ -42,14 +43,9 @@ public class AccountService {
         User user = userRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
-
-        if(accountRepository.existsByAccountNumber(req.getAccountNumber())){
-            throw new DuplicateException("이미 사용중인 accountNumber입니다.");
-        }
-
         Account account = Account.builder()
                 .user(user)
-                .accountNumber(req.getAccountNumber())
+                .accountNumber(generateUniqueAccountNumber())
                 .accountName(req.getAccountName())
                 .balance(req.getBalance())
                 .bankName(req.getBankName())
@@ -59,7 +55,7 @@ public class AccountService {
     }
 
     // 계좌 목록 조회
-    @Transactional
+    @Transactional(readOnly = true)
     public List<AccountListResponse> getAccountList(String loginId){
 
 
@@ -76,7 +72,7 @@ public class AccountService {
     }
 
     // 계좌 상세 조회
-    @Transactional
+    @Transactional(readOnly = true)
     public AccountDetailResponse getAccountInfo(Long id, String userName){
 
         Account account = checkAccount(id);
@@ -120,6 +116,19 @@ public class AccountService {
 
     }
 
+    private String generateUniqueAccountNumber() {
+
+        for (int i = 0; i < 10; i++) {
+
+            String number = accountNumberGenerator.generate();
+            if (!accountRepository.existsByAccountNumber(number)) return number;
+
+        }
+
+        throw new IllegalStateException("계좌번호 생성에 실패했습니다. 잠시 후 다시 시도해주세요.");
+
+    }
+
     /* ----------------------- 검증 ----------------------- */
 
     // 계좌 존재여부 확인
@@ -139,11 +148,8 @@ public class AccountService {
     // 사용자 권한 확인
     public void authAccount(Account account, String loginId){
 
-        User user = userRepository.findByLoginId(loginId)
-                .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
-
-        if(!account.getUser().getId().equals(user.getId()))
-            throw new AccessDeniedException("계좌 권한이 없습니다.");
+        if(!account.getUser().getLoginId().equals(loginId))
+            throw new DuplicateException("계좌 권한이 없습니다.");
 
     }
 

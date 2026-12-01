@@ -38,6 +38,7 @@ public class Account {
     @Column(nullable = false, length = 100)
     private String bankName;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private AccountStatus status;
 
