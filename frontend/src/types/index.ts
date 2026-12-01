@@ -1,5 +1,5 @@
 export type Screen = "login" | "signup" | "home" | "mypage";
-export type ModalType = "account" | "subscription" | "installment" | "delete" | "transfer" | null;
+export type ModalType = "account" | "subscription" | "installment" | "delete" | "transfer" | "deposit" | "withdraw" | null;
 export type AccountStatus = "ACTIVE" | "FREEZED" | "DELETED";
 export type Account = {
   id: number;

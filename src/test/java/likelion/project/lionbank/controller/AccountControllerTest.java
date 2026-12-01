@@ -30,6 +30,30 @@ class AccountControllerTest {
     @Autowired AccountRepository accounts;
     @Autowired EntityManager em;
 
+    @Test
+    void depositAndWithdrawJsonRequestsAppearInHistory() throws Exception {
+        User owner = owner("cash-owner");
+        Account account = account(owner);
+        var principal = new likelion.project.lionbank.security.CustomUserDetails(owner);
+        String path = "/api/accounts/" + account.getId();
+        mvc.perform(post(path + "/deposit").with(user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":100,\"memo\":\"deposit-check\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post(path + "/withdraw").with(user(principal))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"amount\":100}"))
+                .andExpect(status().isOk());
+        assertEquals(0L, account.getBalance());
+        mvc.perform(get("/api/account_transactions").with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content[*].accountId", org.hamcrest.Matchers.everyItem(
+                        org.hamcrest.Matchers.is(account.getId().intValue()))));
+        mvc.perform(post(path + "/withdraw").with(user(principal))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"amount\":1}"))
+                .andExpect(status().isBadRequest());
+    }
+
     private User owner(String loginId) {
         return users.save(User.create(loginId, loginId + "@example.com", "hash", loginId));
     }

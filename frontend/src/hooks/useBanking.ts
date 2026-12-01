@@ -9,14 +9,14 @@ import type { Installment } from "../types/index";
 import type { ItemType } from "../types/index";
 import type { Profile, Transaction } from "../types";
 import { request, ApiError, errorMessage } from "../api/client";
-import { loadBanking, toProfile, type UserResponse, type ProfileUpdate } from "../api/banking";
+import { loadBanking, loadTransactions, toProfile, type UserResponse, type ProfileUpdate } from "../api/banking";
 
 export function useBanking() {
   const [screen, setScreen] = useState<Screen>("login");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [installments, setInstallments] = useState<Installment[]>([]);
-  const transactions: Transaction[] = [];
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [profile, setProfile] = useState<Profile>({ name: "", userId: "", email: "" });
   const [initializing, setInitializing] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -26,6 +26,8 @@ export function useBanking() {
   const generation = useRef(0);
   const [modal, setModal] = useState<ModalType>(null);
   const [editId, setEditId] = useState<number | null>(null);
+  const [cashAccountId, setCashAccountId] = useState<number | null>(null);
+  const cashAccount = accounts.find((account) => account.id === cashAccountId);
   const [deleteTarget, setDeleteTarget] = useState<{
     type: ItemType;
     id: number;
@@ -84,9 +86,47 @@ export function useBanking() {
     window.setTimeout(() => setToast(""), 3000);
   };
 
+  const openCashTransaction = (type: "deposit" | "withdraw", accountId: number) => {
+    if (mutationLock.current || loading) return;
+    const account = accounts.find((item) => item.id === accountId);
+    if (!account || account.status !== "ACTIVE") return;
+    setCashAccountId(accountId);
+    setFormError("");
+    setModal(type);
+  };
+
+  const submitCashTransaction = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (mutationLock.current || (modal !== "deposit" && modal !== "withdraw")) return;
+    const data = new FormData(event.currentTarget);
+    const amount = Number(data.get("amount"));
+    const memo = String(data.get("memo") ?? "").trim();
+    if (!cashAccount || cashAccount.status !== "ACTIVE")
+      return setFormError("정상 상태의 계좌만 입출금할 수 있습니다.");
+    if (!Number.isSafeInteger(amount) || amount <= 0)
+      return setFormError("금액은 1원 이상의 정수로 입력해 주세요.");
+    if (memo.length > 255) return setFormError("메모는 255자 이하여야 합니다.");
+    if (modal === "withdraw" && amount > cashAccount.balance)
+      return setFormError("계좌 잔액이 부족합니다.");
+    if (modal === "deposit" && !Number.isSafeInteger(cashAccount.balance + amount))
+      return setFormError("입금 후 잔액이 처리 가능한 범위를 초과합니다.");
+    const label = modal === "deposit" ? "입금" : "출금";
+    const version = generation.current;
+    mutationLock.current = true; setBusy(true); setFormError("");
+    try {
+      await request(`/accounts/${cashAccount.id}/${modal}`, "POST", { amount, memo: memo || null });
+      if (version !== generation.current) return;
+      setModal(null); notify(`${label}이 완료되었습니다.`);
+      await refresh();
+    } catch (error) {
+      if (version === generation.current) setFormError(errorMessage(error));
+    } finally { mutationLock.current = false; setBusy(false); }
+  };
+
   const clearSession = () => {
     generation.current += 1;
     setAccounts([]); setSubscriptions([]); setInstallments([]);
+    setTransactions([]);
     setProfile({ name: "", userId: "", email: "" });
     setModal(null); setLoadError(""); setToast(""); setScreen("login");
     setTransactionQuery(""); setTransactionAccount("전체"); setTransactionType("전체"); setTransactionPage(1);
@@ -96,9 +136,11 @@ export function useBanking() {
     const version = generation.current;
     setLoading(true); setLoadError("");
     try {
-      const data = await loadBanking();
+      const [data, history] = await Promise.all([loadBanking(), loadTransactions()]);
       if (version !== generation.current) return;
       setAccounts(data.accounts); setSubscriptions(data.subscriptions); setInstallments(data.installments);
+      setTransactions(history);
+      setTransactionPage(1);
     } catch (error) {
       if (version === generation.current) setLoadError(errorMessage(error));
     } finally { setLoading(false); }
@@ -205,6 +247,7 @@ export function useBanking() {
 
 
   return {
+    cashAccount, openCashTransaction, submitCashTransaction,
     initializing, loading, loadError, busy, refresh, authenticated, logout, saveProfile, withdraw,
     screen,
     setScreen,

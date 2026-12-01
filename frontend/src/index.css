@@ -96,6 +96,11 @@
     color: #dc4c59;
 }
 
+.btn-text:disabled {
+    color: #9ca3af;
+    cursor: default;
+}
+
 .plus {
     font-size: 21px;
     font-weight: 400;

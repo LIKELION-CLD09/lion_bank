@@ -132,7 +132,7 @@ export default function TransactionsSection({
             ) : (
               <tr>
                 <td colSpan={5}>
-                  <div className="no-results">거래 내역 조회와 송금 기능은 준비 중입니다.</div>
+                  <div className="no-results">표시할 거래 내역이 없습니다. 검색 조건을 확인해 주세요.</div>
                 </td>
               </tr>
             )}

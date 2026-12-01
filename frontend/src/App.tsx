@@ -5,6 +5,7 @@ import FormModal from "./components/modals/FormModal";
 import AppHeader from "./components/layout/AppHeader";
 import DashboardPage from "./pages/DashboardPage";
 import DeleteConfirmModal from "./components/modals/DeleteConfirmModal";
+import CashTransactionModal from "./components/modals/CashTransactionModal";
 
 export default function App() {
   const banking = useBanking();
@@ -70,6 +71,9 @@ export default function App() {
       {loadError && <div className="alert alert-error" role="alert">{loadError} <button onClick={() => void refresh()} disabled={loading}>다시 불러오기</button></div>}
       {screen === "home" && (
         <DashboardPage
+          openCashTransaction={banking.openCashTransaction}
+          busy={busy}
+          loading={loading}
           accounts={accounts}
           subscriptions={subscriptions}
           installments={installments}
@@ -129,6 +133,14 @@ export default function App() {
           formError={formError}
           confirmDelete={confirmDelete}
           busy={busy}
+        />
+      )}
+      {(modal === "deposit" || modal === "withdraw") && banking.cashAccount && (
+        <CashTransactionModal
+          key={`${modal}-${banking.cashAccount.id}`}
+          type={modal} account={banking.cashAccount} busy={busy} error={formError}
+          onClose={() => { if (!busy) setModal(null); }}
+          onSubmit={banking.submitCashTransaction}
         />
       )}
 
