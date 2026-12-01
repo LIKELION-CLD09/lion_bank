@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name="subscriptions")
+@Table(name="installments")
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
