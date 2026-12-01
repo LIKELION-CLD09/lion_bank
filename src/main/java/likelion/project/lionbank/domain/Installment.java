@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name="subscriptions")
+@Table(name="installments")
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -34,10 +34,10 @@ public class Installment {
     private int installmentMonths;
 
     @Column(nullable = false)
-    private LocalDate firstPaymentDate;
+    private int billingAnchorDate;
 
-    @Column(nullable = true)
-    private LocalDate delayedDate;
+    @Column(nullable = false)
+    private int paidInstallments;
 
     @Column(nullable = false)
     private String status;
