@@ -18,15 +18,24 @@ repositories {
 }
 
 dependencies {
-	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-	implementation 'org.springframework.boot:spring-boot-starter-security'
+
+	// 웹 · 화면
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
 
-	compileOnly 'org.projectlombok:lombok'
+	// 인증 · 인가
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+
+	// 데이터 접근
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	runtimeOnly 'com.mysql:mysql-connector-j'
+
+	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'
+
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	// 테스트는 MySQL 없이도 돌 수 있도록 인메모리 H2 사용
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
@@ -34,6 +43,7 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
+	testRuntimeOnly 'com.h2database:h2'
 }
 
 def frontendDir = "$projectDir/frontend"
@@ -63,4 +73,9 @@ tasks.named('processResources') {
 	from("$frontendDir/build") {
 		into 'static'
 	}
+}
+
+// JUnit 5(Jupiter)로 테스트를 실행하라는 설정. 없으면 JUnit 4 방식으로 찾다가 테스트를 하나도 발견하지 못한다.
+tasks.named('test') {
+	useJUnitPlatform()
 }

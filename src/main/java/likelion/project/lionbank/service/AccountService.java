@@ -2,9 +2,12 @@ package likelion.project.lionbank.service;
 
 import jakarta.transaction.Transactional;
 import likelion.project.lionbank.common.AccountStatus;
+import likelion.project.lionbank.common.InstallmentStatus;
+import likelion.project.lionbank.common.SubscriptionStatus;
 import likelion.project.lionbank.common.exception.DuplicateException;
 import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.domain.Account;
+import likelion.project.lionbank.domain.User;
 import likelion.project.lionbank.dto.AccountListResponse;
 import likelion.project.lionbank.dto.AccountCreateRequest;
 import likelion.project.lionbank.dto.AccountDetailResponse;
@@ -12,6 +15,7 @@ import likelion.project.lionbank.dto.AccountUpdateRequest;
 import likelion.project.lionbank.repository.AccountRepository;
 import likelion.project.lionbank.repository.SubscriptionRepository;
 import likelion.project.lionbank.repository.InstallmentRepository;
+import likelion.project.lionbank.repository.UserRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -25,15 +29,16 @@ public class AccountService {
     private final AccountRepository accountRepository;
     private final SubscriptionRepository subscriptionRepository;
     private final InstallmentRepository installmentRepository;
+    private final UserRepository userRepository;
 
     /* ----------------------- 계좌 method ----------------------- */
 
     // 계좌 생성
     @Transactional
-    public Long createAccount(String userName, AccountCreateRequest req){
+    public Long createAccount(String loginId, AccountCreateRequest req){
 
 
-        User user = userRepository.findByUsername(userName)
+        User user = userRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
 
@@ -53,14 +58,15 @@ public class AccountService {
 
     // 계좌 목록 조회
     @Transactional
-    public List<AccountListResponse> getAccountList(String userName){
+    public List<AccountListResponse> getAccountList(String loginId){
 
 
-        User user = userRepository.findByUsername(userName)
+        User user = userRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
+
         return accountRepository
-                .findByUserIdAndStatusNot(user.getId(), AccountStatus.DELETED)
+                .findByUserIdAndStatus(user.getId(), AccountStatus.ACTIVE)
                 .stream()
                 .map(AccountListResponse::new)
                 .toList();
@@ -129,9 +135,9 @@ public class AccountService {
     }
 
     // 사용자 권한 확인
-    public void authAccount(Account account, String userName){
+    public void authAccount(Account account, String loginId){
 
-        User user = userRepository.findByUsername(userName)
+        User user = userRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
         if(account.getUser().getId().equals(user.getId()))

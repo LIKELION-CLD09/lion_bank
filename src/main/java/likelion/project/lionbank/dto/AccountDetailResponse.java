@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 public class AccountDetailResponse {
 
     private final Long id;
-    // private final String userName;
+     private final String userName;
     private final String accountNumber;
     private final String accountName;
     private final Long balance;
@@ -23,7 +23,7 @@ public class AccountDetailResponse {
 
     public AccountDetailResponse(Account a){
         this.id = a.getId();
-        this.userName = a.getUser().getNickname();
+        this.userName = a.getUser().getName();
         this.accountNumber = a.getAccountNumber();
         this.accountName = a.getAccountName();
         this.balance = a.getBalance();

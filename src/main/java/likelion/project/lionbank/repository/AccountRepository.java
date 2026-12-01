@@ -15,12 +15,15 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     public boolean existsByAccountNumber(String accountNumber);
 
     // userId의 계좌 목록 찾기
-    @Query( "FROM Account a " +
-            "WHERE a.status = 'ACTIVE' " +
-            "AND a.userId = :userId " +
-            "ORDER BY a.createdAt DESC")
-    List<Account> findByUserId(@Param("userId") Long userId);
-
-    List<Account> findByUserIdAndStatusNot(Long userId, AccountStatus status);
-
+    @Query("""
+    SELECT a
+    FROM Account a
+    WHERE a.status = :status
+      AND a.user.id = :userId
+    ORDER BY a.createdAt DESC
+    """)
+    List<Account> findByUserIdAndStatus(
+            @Param("userId") Long userId,
+            @Param("status") AccountStatus status
+    );
 }
