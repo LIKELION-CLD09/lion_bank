@@ -67,6 +67,25 @@ public class User extends BaseTimeEntity {
         return new User(loginId, email, encodedPassword, name);
     }
 
+    /*
+     * 아래 change 메서드들은 JPA 변경 감지(dirty checking)로 트랜잭션이 끝날 때 UPDATE 쿼리가 자동 실행된다.
+     * 그래서 서비스에서 save()를 다시 호출하지 않아도 된다.
+     */
+
+    public void changeName(String name) {
+        this.name = name;
+    }
+
+    /** @param email 소문자로 정리하고 중복 검사를 마친 이메일 */
+    public void changeEmail(String email) {
+        this.email = email;
+    }
+
+    /** @param encodedPassword {@code PasswordEncoder}로 암호화한 새 비밀번호. 평문을 넘기면 안 된다. */
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+    }
+
     /**
      * 회원을 탈퇴 상태로 바꾼다. 탈퇴한 회원은 로그인할 수 없다.
      *
