@@ -5,8 +5,6 @@ import likelion.project.lionbank.common.entity.BaseTimeEntity;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /**
  * 서비스 회원(users 테이블).
@@ -45,11 +43,11 @@ public class User extends BaseTimeEntity {
     private String name;
 
     // ORDINAL(순번)로 저장하면 enum 순서가 바뀔 때 기존 데이터의 의미가 달라지므로 문자열로 저장한다.
-    // MySQL에서는 기본적으로 ENUM 타입 컬럼이 생성되는데, 그러면 상태값을 추가할 때마다
-    // 테이블 정의를 바꿔야 하므로 VARCHAR로 지정한다.
+    // MySQL에서는 ENUM('ACTIVE','DELETED') 타입 컬럼으로 생성된다. (팀 DB 설계 기준)
+    // 주의: UserStatus에 값을 추가하면 ddl-auto: update로는 컬럼 정의가 바뀌지 않으므로
+    //       ALTER TABLE로 ENUM 목록을 직접 갱신해야 한다.
     @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false)
     private UserStatus status;
 
     private User(String loginId, String email, String encodedPassword, String name) {
