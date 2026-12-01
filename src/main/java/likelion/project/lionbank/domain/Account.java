@@ -21,10 +21,9 @@ public class Account {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 병합 전 User 클래스로 수정 예정
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
-    private Long user;
+    private User user;
 
     @Column(nullable = false, length = 13, unique = true)
     private String accountNumber;

@@ -23,7 +23,7 @@ public class AccountDetailResponse {
 
     public AccountDetailResponse(Account a){
         this.id = a.getId();
-        // this.userName = a.getUser().getNickname();
+        this.userName = a.getUser().getNickname();
         this.accountNumber = a.getAccountNumber();
         this.accountName = a.getAccountName();
         this.balance = a.getBalance();

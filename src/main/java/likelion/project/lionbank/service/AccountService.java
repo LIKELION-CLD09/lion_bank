@@ -10,6 +10,7 @@ import likelion.project.lionbank.dto.AccountRequest;
 import likelion.project.lionbank.dto.AccountDetailResponse;
 import likelion.project.lionbank.repository.AccountRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,6 +20,8 @@ import java.util.List;
 public class AccountService {
 
     private final AccountRepository accountRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final InstallmentRepository installmentRepository;
 
     /* ----------------------- 계좌 method ----------------------- */
 
@@ -26,10 +29,10 @@ public class AccountService {
     @Transactional
     public Long createAccount(String userName, AccountRequest req){
 
-        /*
+
         User user = userRepository.findByUsername(userName)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
-         */
+
 
         if(accountRepository.existsByAccountNumber(req.getAccountNumber())){
             throw new DuplicateException("이미 사용중인 accountNumber입니다.");
@@ -49,13 +52,13 @@ public class AccountService {
     @Transactional
     public List<AccountListResponse> getAccountList(String userName){
 
-        /*
+
         User user = userRepository.findByUsername(userName)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
-         */
+
 
         return accountRepository
-                .findByUserId(1L) /* user.getId()으로 수정 */
+                .findByUserId(user.getId())
                 .stream()
                 .map(AccountListResponse::new)
                 .toList();
@@ -74,10 +77,19 @@ public class AccountService {
 
     // 계좌 삭제
     @Transactional
-    public void deleteAccount(Long id, String userName){
+    public void deleteAccount(Long id, String userName) {
 
         Account account = checkAccount(id);
         authAccount(account, userName);
+
+        if(account.getBalance() != 0)
+            throw new IllegalArgumentException("계좌에 잔액이 남아있습니다.");
+
+        if(!subscriptionRepository.existsByAccountId)
+            throw new IllegalArgumentException("구독을 해지해야 합니다.");
+
+        if(!installmentsRepository.existsByAccountId)
+            throw new IllegalArgumentException("할부를 납부해야 합니다.");
 
         account.setStatus(AccountStatus.DELETED);
 
@@ -93,8 +105,6 @@ public class AccountService {
         account.update(req);
 
     }
-
-    /* ----------------------- 거래 method ----------------------- */
 
     /* ----------------------- 검증 ----------------------- */
 
@@ -115,13 +125,12 @@ public class AccountService {
     // 사용자 권한 확인
     public void authAccount(Account account, String userName){
 
-         /*
+
         User user = userRepository.findByUsername(userName)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
         if(account.getUser().getId().equals(user.getId()))
             throw new DuplicateException("계좌 권한이 없습니다.");
-        */
 
     }
 
