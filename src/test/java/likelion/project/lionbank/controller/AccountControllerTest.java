@@ -96,4 +96,28 @@ class AccountControllerTest {
         assertEquals("Savings", account.getAccountName());
         assertEquals(AccountStatus.ACTIVE, account.getStatus());
     }
+
+    @Test
+    void listIncludesAllStatusesButOnlyOwnedAccounts() throws Exception {
+        User owner = owner("list-owner");
+        User other = owner("list-other");
+        for (AccountStatus status : AccountStatus.values()) {
+            Account account = accounts.saveAndFlush(Account.builder().user(owner)
+                    .accountNumber("owned-" + status.ordinal()).accountName("Owned")
+                    .bankName("Bank").balance(0L).build());
+            account.setStatus(status);
+        }
+        accounts.saveAndFlush(Account.builder().user(other).accountNumber("other-account")
+                .accountName("Other").bankName("Bank").balance(0L).build());
+        em.flush();
+        em.clear();
+
+        mvc.perform(get("/api/accounts").with(user("list-owner")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(3))
+                .andExpect(jsonPath("$.data[*].status", org.hamcrest.Matchers.containsInAnyOrder(
+                        "ACTIVE", "FREEZED", "DELETED")))
+                .andExpect(jsonPath("$.data[*].accountName", org.hamcrest.Matchers.everyItem(
+                        org.hamcrest.Matchers.is("Owned"))));
+    }
 }

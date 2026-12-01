@@ -6,7 +6,7 @@ import likelion.project.lionbank.common.ApiResponse;
 import likelion.project.lionbank.dto.DepositRequest;
 import likelion.project.lionbank.dto.WithdrawalRequest;
 import likelion.project.lionbank.security.CustomUserDetails;
-import likelion.project.lionbank.transaction.service.AccountTransactionService;
+import likelion.project.lionbank.service.AccountTransactionService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

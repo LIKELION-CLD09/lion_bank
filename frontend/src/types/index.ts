@@ -1,11 +1,13 @@
 export type Screen = "login" | "signup" | "home" | "mypage";
 export type ModalType = "account" | "subscription" | "installment" | "delete" | "transfer" | null;
+export type AccountStatus = "ACTIVE" | "FREEZED" | "DELETED";
 export type Account = {
   id: number;
   name: string;
   bank: string;
   accountNumber: string;
   balance: number;
+  status: AccountStatus;
 };
 export type Subscription = {
   id: number;

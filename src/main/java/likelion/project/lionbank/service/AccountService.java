@@ -4,7 +4,7 @@ import likelion.project.lionbank.common.AccountNumberGenerator;
 import likelion.project.lionbank.common.AccountStatus;
 import likelion.project.lionbank.common.InstallmentStatus;
 import likelion.project.lionbank.common.SubscriptionStatus;
-import likelion.project.lionbank.common.exception.DuplicateException;
+import likelion.project.lionbank.common.exception.ForbiddenException;
 import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.domain.Account;
 import likelion.project.lionbank.domain.User;
@@ -47,6 +47,7 @@ public class AccountService {
                 .user(user)
                 .accountNumber(generateUniqueAccountNumber())
                 .accountName(req.getAccountName())
+                .status(AccountStatus.ACTIVE)
                 .balance(req.getBalance())
                 .bankName(req.getBankName())
                 .build();
@@ -64,7 +65,7 @@ public class AccountService {
 
 
         return accountRepository
-                .findByUserIdAndStatus(user.getId(), AccountStatus.ACTIVE)
+                .findByUserId(user.getId())
                 .stream()
                 .map(AccountListResponse::new)
                 .toList();
@@ -86,7 +87,7 @@ public class AccountService {
     @Transactional
     public void deleteAccount(Long id, String userName) {
 
-        Account account = accountRepository.findById(id)
+        Account account = accountRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
         if(account.getStatus().equals(AccountStatus.DELETED))
             throw new NotFoundException("해지된 계좌입니다.");
@@ -149,7 +150,7 @@ public class AccountService {
     public void authAccount(Account account, String loginId){
 
         if(!account.getUser().getLoginId().equals(loginId))
-            throw new DuplicateException("계좌 권한이 없습니다.");
+            throw new ForbiddenException("계좌 권한이 없습니다.");
 
     }
 

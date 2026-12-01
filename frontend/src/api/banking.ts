@@ -6,7 +6,7 @@ export type ProfileUpdate = {
     name: string; email: string; currentPassword: string;
     newPassword?: string; newPasswordConfirm?: string;
 };
-type AccountResponse = { id: number; accountName: string; bankName: string; accountNumber: string; balance: number };
+type AccountResponse = { id: number; accountName: string; bankName: string; accountNumber: string; balance: number; status: Account["status"] };
 type SubscriptionResponse = {
     id: number;
     accountId: number;
@@ -32,7 +32,8 @@ export async function loadBanking() {
             name: a.accountName,
             bank: a.bankName,
             accountNumber: a.accountNumber,
-            balance: a.balance
+            balance: a.balance,
+            status: a.status
         })),
         subscriptions: subscriptions.map((s): Subscription => ({
             id: s.id,

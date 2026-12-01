@@ -6,6 +6,8 @@ import EmptyState from "../common/EmptyState";
 
 type Props = Pick<BankingController, "accounts" | "openForm" | "requestDelete">;
 
+const statusLabels = { ACTIVE: "정상", FREEZED: "동결", DELETED: "해지" };
+
 export default function AccountsSection({ accounts, openForm, requestDelete }: Props) {
   return (
     <section className="data-section">
@@ -23,6 +25,7 @@ export default function AccountsSection({ accounts, openForm, requestDelete }: P
                 <th>계좌명</th>
                 <th>은행명</th>
                 <th>계좌번호</th>
+                <th>상태</th>
                 <th className="align-right">잔액</th>
                 <th className="manage">관리</th>
               </tr>
@@ -35,6 +38,7 @@ export default function AccountsSection({ accounts, openForm, requestDelete }: P
                   </td>
                   <td>{item.bank}</td>
                   <td className="account-number">{item.accountNumber}</td>
+                  <td>{statusLabels[item.status] ?? "상태 확인 필요"}</td>
                   <td className="amount">{won(item.balance)}</td>
                   <td className="manage">
                     <Button variant="text" onClick={() => openForm("account", item.id)}>

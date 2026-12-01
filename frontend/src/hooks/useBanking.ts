@@ -154,7 +154,7 @@ export function useBanking() {
       path = "/accounts"; method = "POST";
       body = { accountName: text("name") };
       if (editId === null) {
-        if (!text("bank") || !text("accountNumber") || !text("balance") || !Number.isSafeInteger(num("balance")) || num("balance") < 0)
+        if (!text("bank") || !text("balance") || !Number.isSafeInteger(num("balance")) || num("balance") < 0)
           return setFormError("은행명, 계좌번호, 0 이상의 정수 잔액을 입력해 주세요.");
         body = { ...body, bankName: text("bank"), accountNumber: text("accountNumber"), balance: num("balance") };
       }
