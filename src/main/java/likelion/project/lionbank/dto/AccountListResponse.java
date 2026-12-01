@@ -1,5 +1,6 @@
 package likelion.project.lionbank.dto;
 
+import likelion.project.lionbank.common.AccountStatus;
 import likelion.project.lionbank.domain.Account;
 import lombok.Getter;
 
@@ -11,7 +12,7 @@ public class AccountListResponse {
     private final String accountName;
     private final Long balance;
     private final String bankName;
-    private final String status;
+    private final AccountStatus status;
 
     public AccountListResponse(Account a){
         this.id = a.getId();

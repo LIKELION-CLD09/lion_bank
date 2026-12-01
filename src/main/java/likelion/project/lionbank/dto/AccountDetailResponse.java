@@ -1,6 +1,7 @@
 package likelion.project.lionbank.dto;
 
 
+import likelion.project.lionbank.common.AccountStatus;
 import likelion.project.lionbank.domain.Account;
 import lombok.*;
 
@@ -15,7 +16,7 @@ public class AccountDetailResponse {
     private final String accountName;
     private final Long balance;
     private final String bankName;
-    private final String status;
+    private final AccountStatus status;
     private final LocalDateTime createAt;
     private final LocalDateTime updateAt;
 

@@ -1,6 +1,7 @@
 package likelion.project.lionbank.service;
 
 import jakarta.transaction.Transactional;
+import likelion.project.lionbank.common.AccountStatus;
 import likelion.project.lionbank.common.exception.DuplicateException;
 import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.domain.Account;
@@ -78,7 +79,7 @@ public class AccountService {
         Account account = checkAccount(id);
         authAccount(account, userName);
 
-        account.setStatus("DELETED");
+        account.setStatus(AccountStatus.DELETED);
 
     }
 
@@ -102,8 +103,10 @@ public class AccountService {
 
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
-        if(account.getStatus().equals("DELETED")) throw new NotFoundException("해지된 계좌입니다.");
-        if(account.getStatus().equals("FREEZED")) throw new NotFoundException("동결된 계좌입니다.");
+        if(account.getStatus().equals(AccountStatus.DELETED))
+            throw new NotFoundException("해지된 계좌입니다.");
+        if(account.getStatus().equals(AccountStatus.FREEZED))
+            throw new NotFoundException("동결된 계좌입니다.");
 
         return account;
 

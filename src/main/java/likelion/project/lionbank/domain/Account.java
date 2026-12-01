@@ -2,6 +2,7 @@ package likelion.project.lionbank.domain;
 
 
 import jakarta.persistence.*;
+import likelion.project.lionbank.common.AccountStatus;
 import likelion.project.lionbank.dto.AccountRequest;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -38,7 +39,7 @@ public class Account {
     private String bankName;
 
     @Column(nullable = false, length = 20)
-    private String status;
+    private AccountStatus status;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -51,7 +52,7 @@ public class Account {
     @PrePersist
     private void onCreate(){
        this.balance = 0L;
-       this.status = "ACTIVE";
+       this.status = AccountStatus.ACTIVE;
     }
 
     public void update(AccountRequest req){
