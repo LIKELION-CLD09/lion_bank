@@ -8,6 +8,7 @@ import likelion.project.lionbank.dto.SubscriptionResponse;
 import likelion.project.lionbank.dto.SubscriptionUpdateRequest;
 import likelion.project.lionbank.service.SubscriptionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +25,7 @@ public class SubscriptionController {
     private final SubscriptionService subscriptionService;
 
     // Subscription 생성 endpoint
+    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "정기 구독 생성")
     @PostMapping
     public ApiResponse<Long> createSubscription(@Valid @RequestBody SubscriptionRequest req,
