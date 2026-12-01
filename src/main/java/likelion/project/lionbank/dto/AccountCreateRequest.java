@@ -5,7 +5,7 @@ import lombok.*;
 
 @Getter
 @Builder
-public class AccountRequest {
+public class AccountCreateRequest {
 
     @NotBlank
     private String accountNumber;

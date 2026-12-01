@@ -3,7 +3,8 @@ package likelion.project.lionbank.domain;
 
 import jakarta.persistence.*;
 import likelion.project.lionbank.common.AccountStatus;
-import likelion.project.lionbank.dto.AccountRequest;
+import likelion.project.lionbank.dto.AccountCreateRequest;
+import likelion.project.lionbank.dto.AccountUpdateRequest;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -54,7 +55,7 @@ public class Account {
        this.status = AccountStatus.ACTIVE;
     }
 
-    public void update(AccountRequest req){
+    public void update(AccountUpdateRequest req){
         this.accountName = req.getAccountName();
     }
 

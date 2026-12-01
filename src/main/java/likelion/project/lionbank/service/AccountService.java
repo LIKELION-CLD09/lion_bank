@@ -6,8 +6,9 @@ import likelion.project.lionbank.common.exception.DuplicateException;
 import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.domain.Account;
 import likelion.project.lionbank.dto.AccountListResponse;
-import likelion.project.lionbank.dto.AccountRequest;
+import likelion.project.lionbank.dto.AccountCreateRequest;
 import likelion.project.lionbank.dto.AccountDetailResponse;
+import likelion.project.lionbank.dto.AccountUpdateRequest;
 import likelion.project.lionbank.repository.AccountRepository;
 import likelion.project.lionbank.repository.SubscriptionRepository;
 import likelion.project.lionbank.repository.InstallmentRepository;
@@ -29,7 +30,7 @@ public class AccountService {
 
     // 계좌 생성
     @Transactional
-    public Long createAccount(String userName, AccountRequest req){
+    public Long createAccount(String userName, AccountCreateRequest req){
 
 
         User user = userRepository.findByUsername(userName)
@@ -103,7 +104,7 @@ public class AccountService {
 
     // 계좌 정보 수정
     @Transactional
-    public void updateAccount(Long id, String userName, AccountRequest req){
+    public void updateAccount(Long id, String userName, AccountUpdateRequest req){
 
         Account account = checkAccount(id);
         authAccount(account, userName);

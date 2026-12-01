@@ -4,8 +4,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import likelion.project.lionbank.common.ApiResponse;
 import likelion.project.lionbank.dto.AccountListResponse;
-import likelion.project.lionbank.dto.AccountRequest;
+import likelion.project.lionbank.dto.AccountCreateRequest;
 import likelion.project.lionbank.dto.AccountDetailResponse;
+import likelion.project.lionbank.dto.AccountUpdateRequest;
 import likelion.project.lionbank.service.AccountService;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,7 +26,7 @@ public class AccountController {
     @Operation(summary = "계좌 생성", description = "계좌를 생성합니다.")
     @PostMapping
     public ApiResponse<Long> createAccount(@AuthenticationPrincipal UserDetails user,
-                                           @Valid @RequestBody AccountRequest req){
+                                           @Valid @RequestBody AccountCreateRequest req){
         return ApiResponse.ok(accountService.createAccount(user.getUsername(), req));
     }
 
@@ -57,7 +58,7 @@ public class AccountController {
     @Operation(summary = "계좌 정보 수정", description = "계좌명을 수정합니다.")
     @PostMapping("/{accountId}")
     public ApiResponse<Long> updateAccount(@PathVariable Long accountId,
-                                           @Valid @RequestBody AccountRequest req,
+                                           @Valid @RequestBody AccountUpdateRequest req,
                                            @AuthenticationPrincipal UserDetails user){
         accountService.updateAccount(accountId, user.getUsername(), req);
         return ApiResponse.ok(null);
