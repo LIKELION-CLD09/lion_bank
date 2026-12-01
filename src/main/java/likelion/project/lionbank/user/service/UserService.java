@@ -2,6 +2,7 @@ package likelion.project.lionbank.user.service;
 
 import java.util.Locale;
 import likelion.project.lionbank.common.exception.DuplicateException;
+import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.user.domain.User;
 import likelion.project.lionbank.user.dto.SignupRequest;
 import likelion.project.lionbank.user.dto.UserResponse;
@@ -65,5 +66,19 @@ public class UserService {
             // 위의 중복 검사와 저장 사이에 같은 값으로 동시에 가입하면 DB 유니크 제약에서 걸린다.
             throw new DuplicateException("이미 사용 중인 아이디 또는 이메일입니다.");
         }
+    }
+
+    /**
+     * 로그인한 회원의 최신 정보를 조회한다.
+     *
+     * <p>세션에 저장된 정보는 로그인 시점의 값이라, 이름·이메일 등은 매번 DB에서 다시 읽는다.
+     *
+     * @param userId 세션의 CustomUserDetails에서 꺼낸 회원 ID
+     * @throws NotFoundException 로그인 이후 회원 정보가 삭제된 경우
+     */
+    public UserResponse getMyInfo(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("회원 정보를 찾을 수 없습니다."));
+        return UserResponse.from(user);
     }
 }
