@@ -1,5 +1,6 @@
 package likelion.project.lionbank.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import likelion.project.lionbank.common.ApiResponse;
 import likelion.project.lionbank.dto.AccountListResponse;
@@ -21,6 +22,7 @@ public class AccountController {
     private final AccountService accountService;
 
     // 계좌 생성
+    @Operation(summary = "계좌 생성", description = "계좌를 생성합니다.")
     @PostMapping
     public ApiResponse<Long> createAccount(@AuthenticationPrincipal UserDetails user,
                                            @Valid @RequestBody AccountRequest req){
@@ -28,12 +30,14 @@ public class AccountController {
     }
 
     // 계좌 목록 조회
+    @Operation(summary = "계좌 목록 조회", description = "보유한 계좌를 확인합니다.")
     @GetMapping
     public ApiResponse<List<AccountListResponse>> getAccountList(@AuthenticationPrincipal UserDetails user){
         return ApiResponse.ok(accountService.getAccountList(user.getUsername()));
     }
 
     // 계좌 삭제
+    @Operation(summary = "계좌 삭제", description = "계좌를 삭제합니다.")
     @DeleteMapping("/{accountId}")
     public ApiResponse<Long> deleteAccount(@PathVariable Long accountId,
                                            @AuthenticationPrincipal UserDetails user){
@@ -42,6 +46,7 @@ public class AccountController {
     }
 
     // 계좌 상세 조회
+    @Operation(summary = "계좌 상세 조회", description = "계좌의 상세 정보를 확인합니다.")
     @GetMapping("/{accountId}")
     public ApiResponse<AccountDetailResponse> getAccountInfo(@PathVariable Long accountId){
         return ApiResponse.ok(accountService.getAccountInfo(accountId));
