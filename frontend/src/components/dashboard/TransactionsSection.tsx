@@ -43,7 +43,7 @@ export default function TransactionsSection({
           <h2>최근 거래 내역</h2>
           <span>{filteredTransactions.length}개</span>
         </div>
-        <Button variant="secondary" onClick={() => setModal("transfer")}>
+        <Button variant="secondary" disabled title="송금 기능 준비 중">
           송금하기
         </Button>
       </div>
@@ -132,7 +132,7 @@ export default function TransactionsSection({
             ) : (
               <tr>
                 <td colSpan={5}>
-                  <div className="no-results">조건에 맞는 거래 내역이 없습니다.</div>
+                  <div className="no-results">거래 내역 조회와 송금 기능은 준비 중입니다.</div>
                 </td>
               </tr>
             )}
