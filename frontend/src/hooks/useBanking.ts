@@ -132,6 +132,31 @@ export function useBanking() {
     setTransactionQuery(""); setTransactionAccount("전체"); setTransactionType("전체"); setTransactionPage(1);
   };
 
+  const openTransfer = (accountId: number) => {
+    if (mutationLock.current || loading) return;
+    if (!accounts.some((account) => account.id === accountId && account.status === "ACTIVE")) return;
+    setCashAccountId(accountId);
+    setModal("transfer");
+  };
+
+  const transfer = async (accountId: number, amount: number, recipient: string, bank: string, accountNumber: string) => {
+    if (mutationLock.current) return false;
+    const account = accounts.find((item) => item.id === accountId);
+    if (!account || account.status !== "ACTIVE") throw new Error("정상 상태의 출금 계좌를 선택해 주세요.");
+    if (account.balance < amount) throw new Error("계좌 잔액이 부족합니다.");
+    if (account.accountNumber === accountNumber) throw new Error("송금 계좌와 받을 계좌가 동일합니다.");
+    const version = generation.current;
+    mutationLock.current = true; setBusy(true);
+    try {
+      await request<string>(`/accounts/${accountId}/transfer`, "POST", {
+        receiverBankName: bank, receiverAccountNumber: accountNumber, amount, memo: recipient,
+      });
+      if (version !== generation.current) return false;
+      await refresh();
+      return version === generation.current;
+    } finally { mutationLock.current = false; setBusy(false); }
+  };
+
   const refresh = async () => {
     const version = generation.current;
     setLoading(true); setLoadError("");
@@ -247,6 +272,7 @@ export function useBanking() {
 
 
   return {
+    openTransfer, transfer,
     cashAccount, openCashTransaction, submitCashTransaction,
     initializing, loading, loadError, busy, refresh, authenticated, logout, saveProfile, withdraw,
     screen,

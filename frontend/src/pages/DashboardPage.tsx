@@ -10,6 +10,7 @@ type Props = Pick<
   BankingController,
   | "accounts"
   | "openCashTransaction"
+  | "openTransfer"
   | "busy"
   | "loading"
   | "subscriptions"
@@ -37,6 +38,7 @@ type Props = Pick<
 export default function DashboardPage({
   accounts,
   openCashTransaction,
+  openTransfer,
   busy,
   loading,
   subscriptions,
@@ -95,7 +97,7 @@ export default function DashboardPage({
       </p>
 
       <AccountsSection accounts={accounts} openForm={openForm} requestDelete={requestDelete}
-        openCashTransaction={openCashTransaction} busy={busy} loading={loading} />
+        openCashTransaction={openCashTransaction} openTransfer={openTransfer} busy={busy} loading={loading} />
 
       <SubscriptionsSection
         subscriptions={subscriptions}
@@ -113,7 +115,9 @@ export default function DashboardPage({
 
       <TransactionsSection
         accounts={accounts}
-        setModal={setModal}
+        openTransfer={openTransfer}
+        busy={busy}
+        loading={loading}
         transactionType={transactionType}
         setTransactionType={setTransactionType}
         transactionAccount={transactionAccount}

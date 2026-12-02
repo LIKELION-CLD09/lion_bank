@@ -6,6 +6,7 @@ import AppHeader from "./components/layout/AppHeader";
 import DashboardPage from "./pages/DashboardPage";
 import DeleteConfirmModal from "./components/modals/DeleteConfirmModal";
 import CashTransactionModal from "./components/modals/CashTransactionModal";
+import TransferModal from "./components/modals/TransferModal";
 
 export default function App() {
   const banking = useBanking();
@@ -72,6 +73,7 @@ export default function App() {
       {screen === "home" && (
         <DashboardPage
           openCashTransaction={banking.openCashTransaction}
+          openTransfer={banking.openTransfer}
           busy={busy}
           loading={loading}
           accounts={accounts}
@@ -134,6 +136,11 @@ export default function App() {
           confirmDelete={confirmDelete}
           busy={busy}
         />
+      )}
+      {modal === "transfer" && (
+        <TransferModal accounts={accounts.filter((account) => account.status === "ACTIVE")}
+          initialAccountId={banking.cashAccount?.id} busy={busy}
+          onTransfer={banking.transfer} onClose={() => { if (!busy) setModal(null); }} />
       )}
       {(modal === "deposit" || modal === "withdraw") && banking.cashAccount && (
         <CashTransactionModal

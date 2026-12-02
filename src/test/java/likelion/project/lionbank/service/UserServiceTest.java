@@ -1,12 +1,21 @@
 package likelion.project.lionbank.service;
 
+import likelion.project.lionbank.common.AccountStatus;
+import likelion.project.lionbank.common.InstallmentStatus;
+import likelion.project.lionbank.common.SubscriptionStatus;
+import likelion.project.lionbank.common.exception.ConflictException;
 import likelion.project.lionbank.common.exception.DuplicateException;
 import likelion.project.lionbank.common.exception.NotFoundException;
+import likelion.project.lionbank.domain.Account;
+import likelion.project.lionbank.domain.Subscription;
 import likelion.project.lionbank.domain.User;
 import likelion.project.lionbank.domain.UserStatus;
 import likelion.project.lionbank.dto.SignupRequest;
 import likelion.project.lionbank.dto.UpdateUserRequest;
 import likelion.project.lionbank.dto.UserResponse;
+import likelion.project.lionbank.repository.AccountRepository;
+import likelion.project.lionbank.repository.InstallmentRepository;
+import likelion.project.lionbank.repository.SubscriptionRepository;
 import likelion.project.lionbank.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +27,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,6 +36,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 
 /**
  * UserService 단위 테스트.
@@ -265,5 +280,93 @@ class UserServiceTest {
 
     private SignupRequest signupRequest(String loginId, String email, String password, String passwordConfirm) {
         return new SignupRequest(loginId, email, password, passwordConfirm, "라이언");
+    }
+
+    // UserService가 탈퇴 조건 검사에 쓰는 Repository들.
+// @InjectMocks는 Mock이 없는 생성자 파라미터에 null을 넣으므로, 쓰지 않는 테스트가 있어도 선언해 둬야 한다.
+    @Mock
+    private AccountRepository accountRepository;
+
+    @Mock
+    private InstallmentRepository installmentRepository;
+
+    @Mock
+    private SubscriptionRepository subscriptionRepository;
+
+
+    @Test
+    @DisplayName("잔액이 남은 계좌가 있으면 탈퇴를 막고 회원 상태를 바꾸지 않는다")
+    void withdraw_fail_when_account_has_balance() {
+        // given: 비밀번호는 맞지만, 잔액 1,000원이 남은 계좌가 있는 회원
+        User user = User.create("lion", "lion@test.com", "encoded", "사자");
+        Account account = Account.builder()
+                .user(user)
+                .balance(1_000L)
+                .status(AccountStatus.ACTIVE)
+                .build();
+
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("password1!", "encoded")).willReturn(true);
+        given(accountRepository.findAllForUpdateByUserIdAndStatusIn(eq(1L), anyCollection()))
+                .willReturn(List.of(account));
+
+        // when & then: 409로 바뀔 ConflictException이 나고, 회원·계좌 상태는 그대로여야 한다
+        assertThatThrownBy(() -> userService.withdraw(1L, "password1!"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("잔액");
+        assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
+        assertThat(account.getStatus()).isEqualTo(AccountStatus.ACTIVE);
+
+        // 검사에서 막혔으므로 구독 해지까지 가면 안 된다
+        then(subscriptionRepository).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("납부 중인 할부가 있으면 탈퇴를 막는다")
+    void withdraw_fail_when_active_installment_exists() {
+        // given: 계좌는 없지만(빈 리스트 기본값) ACTIVE 할부가 있는 회원
+        User user = User.create("lion", "lion@test.com", "encoded", "사자");
+
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("password1!", "encoded")).willReturn(true);
+        given(installmentRepository.existsByAccountUserIdAndStatus(1L, InstallmentStatus.ACTIVE))
+                .willReturn(true);
+
+        // when & then
+        assertThatThrownBy(() -> userService.withdraw(1L, "password1!"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("할부");
+        assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
+    }
+
+    @Test
+    @DisplayName("탈퇴하면 잔액 0원 계좌와 활성 구독도 함께 해지된다")
+    void withdraw_closes_empty_accounts_and_subscriptions() {
+        // given: 잔액 0원 계좌 1개, 활성 구독 1개를 가진 회원
+        User user = User.create("lion", "lion@test.com", "encoded", "사자");
+        Account emptyAccount = Account.builder()
+                .user(user)
+                .balance(0L)
+                .status(AccountStatus.ACTIVE)
+                .build();
+        Subscription subscription = Subscription.builder()
+                .account(emptyAccount)
+                .status(SubscriptionStatus.ACTIVE)
+                .build();
+
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("password1!", "encoded")).willReturn(true);
+        given(accountRepository.findAllForUpdateByUserIdAndStatusIn(eq(1L), anyCollection()))
+                .willReturn(List.of(emptyAccount));
+        given(subscriptionRepository.findByAccountUserIdAndStatus(1L, SubscriptionStatus.ACTIVE))
+                .willReturn(List.of(subscription));
+
+        // when
+        userService.withdraw(1L, "password1!");
+
+        // then: 단위 테스트라 DB 반영(변경 감지)은 없지만, 엔티티 상태가 바뀌었는지로 확인한다
+        assertThat(user.getStatus()).isEqualTo(UserStatus.DELETED);
+        assertThat(emptyAccount.getStatus()).isEqualTo(AccountStatus.DELETED);
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.DELETED);
     }
 }

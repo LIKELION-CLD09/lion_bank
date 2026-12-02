@@ -5,7 +5,9 @@ import Button from "../common/Button";
 type Props = Pick<
   BankingController,
   | "accounts"
-  | "setModal"
+  | "openTransfer"
+  | "busy"
+  | "loading"
   | "transactionType"
   | "setTransactionType"
   | "transactionAccount"
@@ -22,7 +24,9 @@ type Props = Pick<
 
 export default function TransactionsSection({
   accounts,
-  setModal,
+  openTransfer,
+  busy,
+  loading,
   transactionType,
   setTransactionType,
   transactionAccount,
@@ -43,7 +47,11 @@ export default function TransactionsSection({
           <h2>최근 거래 내역</h2>
           <span>{filteredTransactions.length}개</span>
         </div>
-        <Button variant="secondary" disabled title="송금 기능 준비 중">
+        <Button variant="primary" disabled={busy || loading || !accounts.some((account) => account.status === "ACTIVE")}
+          onClick={() => {
+            const account = accounts.find((item) => item.status === "ACTIVE");
+            if (account) openTransfer(account.id);
+          }}>
           송금하기
         </Button>
       </div>
