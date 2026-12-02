@@ -7,14 +7,16 @@ export const initialAccounts: Account[] = [
     bank: "국민은행",
     accountNumber: "123-456-789012",
     balance: 3200000,
+    status: "ACTIVE",
   },
-  { id: 2, name: "급여 통장", bank: "신한은행", accountNumber: "110-485-293741", balance: 1850000 },
+  { id: 2, name: "급여 통장", bank: "신한은행", accountNumber: "110-485-293741", balance: 1850000, status: "ACTIVE" },
   {
     id: 3,
     name: "비상금 통장",
     bank: "토스뱅크",
     accountNumber: "1000-2456-8891",
     balance: 750000,
+    status: "ACTIVE",
   },
 ];
 

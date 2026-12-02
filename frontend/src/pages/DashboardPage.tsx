@@ -9,6 +9,9 @@ import TransactionsSection from "../components/dashboard/TransactionsSection";
 type Props = Pick<
   BankingController,
   | "accounts"
+  | "openCashTransaction"
+  | "busy"
+  | "loading"
   | "subscriptions"
   | "installments"
   | "profile"
@@ -33,6 +36,9 @@ type Props = Pick<
 
 export default function DashboardPage({
   accounts,
+  openCashTransaction,
+  busy,
+  loading,
   subscriptions,
   installments,
   profile,
@@ -88,7 +94,8 @@ export default function DashboardPage({
         정기 구독료와 할부 납부액을 포함합니다.
       </p>
 
-      <AccountsSection accounts={accounts} openForm={openForm} requestDelete={requestDelete} />
+      <AccountsSection accounts={accounts} openForm={openForm} requestDelete={requestDelete}
+        openCashTransaction={openCashTransaction} busy={busy} loading={loading} />
 
       <SubscriptionsSection
         subscriptions={subscriptions}
