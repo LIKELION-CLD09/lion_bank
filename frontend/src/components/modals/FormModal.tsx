@@ -1,5 +1,4 @@
 import type { FormEvent } from "react";
-import { useState } from "react";
 import type { Account, Subscription, Installment, ItemType } from "../../types/index";
 import Button from "../common/Button";
 import Field from "../common/Field";
@@ -10,7 +9,6 @@ export default function FormModal({
   editing,
   accounts,
   error,
-  busy,
   onClose,
   onSubmit,
 }: {
@@ -18,16 +16,11 @@ export default function FormModal({
   editing: Account | Subscription | Installment | null;
   accounts: Account[];
   error: string;
-  busy: boolean;
   onClose: () => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }) {
   const names = { account: "계좌", subscription: "정기 구독", installment: "할부" };
   const item: Partial<Account & Subscription & Installment> | null = editing;
-  const [totalMonths, setTotalMonths] = useState(String(item?.total ?? ""));
-  const [paidCount, setPaidCount] = useState(String(item?.paid ?? 0));
-  const exceedsTotal = type === "installment" && totalMonths !== "" && paidCount !== ""
-    && Number(paidCount) > Number(totalMonths);
   const dayOptions = Array.from({ length: 31 }, (_, i) => i + 1);
   return (
     <Modal
@@ -36,10 +29,10 @@ export default function FormModal({
       size={type === "installment" ? "modal-wide" : ""}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
+          <Button variant="secondary" onClick={onClose}>
             취소
           </Button>
-          <Button type="submit" form="item-form" disabled={busy || exceedsTotal || (type !== "account" && !accounts.length)}>
+          <Button type="submit" form="item-form">
             {editing ? "저장" : "등록"}
           </Button>
         </>
@@ -72,8 +65,8 @@ export default function FormModal({
                 name="accountNumber"
                 inputMode="numeric"
                 defaultValue={item?.accountNumber ?? ""}
-                placeholder="13자리 번호 임의 생성"
-                disabled
+                placeholder="예: 123-456-789012"
+                disabled={!!editing}
               />
             </Field>
             <Field label="잔액" required>
@@ -106,19 +99,18 @@ export default function FormModal({
                 ))}
               </select>
             </Field>
-            <Field label={type === "subscription" ? "월 결제 금액" : "할부 총액"} required={type === "subscription" || !editing}>
+            <Field label={type === "subscription" ? "월 결제 금액" : "월 납부액"} required>
               <div className="input-unit">
                 <input
-                  name={type === "subscription" ? "amount" : "totalAmount"}
+                  name="amount"
                   type="number"
                   min="1"
-                  defaultValue={type === "subscription" ? item?.amount ?? "" : ""}
-                  placeholder={type === "installment" && editing ? "변경할 경우에만 입력" : "0"}
+                  defaultValue={item?.amount ?? ""}
+                  placeholder="0"
                 />
                 <span>원</span>
               </div>
             </Field>
-            {type === "installment" && editing && <p className="field-help">총액을 비워 두면 기존 총액을 유지합니다. 현재 월 납부액: {item?.amount?.toLocaleString()}원</p>}
             {type === "installment" && (
               <div className="form-row">
                 <Field label="전체 할부 개월 수" required>
@@ -126,9 +118,8 @@ export default function FormModal({
                     <input
                       name="total"
                       type="number"
-                      min="2"
-                      value={totalMonths}
-                      onChange={(e) => setTotalMonths(e.target.value)}
+                      min="1"
+                      defaultValue={item?.total ?? ""}
                       placeholder="12"
                     />
                     <span>개월</span>
@@ -136,9 +127,7 @@ export default function FormModal({
                 </Field>
                 <Field label="납부 완료 회차" required>
                   <div className="input-unit">
-                    <input name="paid" type="number" min="0" max={totalMonths === "" ? undefined : Number(totalMonths)}
-                      value={paidCount} onChange={(e) => setPaidCount(e.target.value)}
-                      aria-invalid={exceedsTotal} aria-describedby={exceedsTotal ? "installment-count-error" : undefined} />
+                    <input name="paid" type="number" min="0" defaultValue={item?.paid ?? 0} />
                     <span>회</span>
                   </div>
                 </Field>
@@ -158,8 +147,7 @@ export default function FormModal({
             </Field>
           </>
         )}
-        {exceedsTotal && <div id="installment-count-error" className="alert alert-error" role="alert">납부 완료 회차는 전체 할부 개월 수를 초과할 수 없습니다.</div>}
-        {!exceedsTotal && error && <div className="alert alert-error">{error}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
         <div className="form-note">
           <span>i</span> <b>*</b> 표시는 필수 입력 항목입니다. 입력한 금액은 언제든 수정할 수
           있습니다.

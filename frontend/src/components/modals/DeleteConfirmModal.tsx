@@ -2,25 +2,24 @@ import type { BankingController } from "../../hooks/useBanking";
 import Button from "../common/Button";
 import Modal from "../common/Modal";
 
-type Props = Pick<BankingController, "setModal" | "deleteTarget" | "formError" | "confirmDelete" | "busy">;
+type Props = Pick<BankingController, "setModal" | "deleteTarget" | "formError" | "confirmDelete">;
 
 export default function DeleteConfirmModal({
   setModal,
   deleteTarget,
   formError,
   confirmDelete,
-  busy,
 }: Props) {
   return (
     <Modal
       title="삭제 확인"
-      onClose={() => { if (!busy) setModal(null); }}
+      onClose={() => setModal(null)}
       footer={
         <>
-          <Button disabled={busy} variant="secondary" onClick={() => setModal(null)}>
+          <Button variant="secondary" onClick={() => setModal(null)}>
             취소
           </Button>
-          <Button disabled={busy} variant="danger" onClick={confirmDelete}>
+          <Button variant="danger" onClick={confirmDelete}>
             삭제
           </Button>
         </>

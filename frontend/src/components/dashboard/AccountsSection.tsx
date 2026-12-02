@@ -4,11 +4,9 @@ import Button from "../common/Button";
 import SectionHeader from "../common/SectionHeader";
 import EmptyState from "../common/EmptyState";
 
-type Props = Pick<BankingController, "accounts" | "openForm" | "requestDelete" | "openCashTransaction" | "busy" | "loading">;
+type Props = Pick<BankingController, "accounts" | "openForm" | "requestDelete">;
 
-const statusLabels = { ACTIVE: "정상", FREEZED: "동결", DELETED: "해지" };
-
-export default function AccountsSection({ accounts, openForm, requestDelete, openCashTransaction, busy, loading }: Props) {
+export default function AccountsSection({ accounts, openForm, requestDelete }: Props) {
   return (
     <section className="data-section">
       <SectionHeader
@@ -25,9 +23,7 @@ export default function AccountsSection({ accounts, openForm, requestDelete, ope
                 <th>계좌명</th>
                 <th>은행명</th>
                 <th>계좌번호</th>
-                <th>상태</th>
                 <th className="align-right">잔액</th>
-                <th>입출금</th>
                 <th className="manage">관리</th>
               </tr>
             </thead>
@@ -39,14 +35,7 @@ export default function AccountsSection({ accounts, openForm, requestDelete, ope
                   </td>
                   <td>{item.bank}</td>
                   <td className="account-number">{item.accountNumber}</td>
-                  <td>{statusLabels[item.status] ?? "상태 확인 필요"}</td>
                   <td className="amount">{won(item.balance)}</td>
-                  <td>
-                    <Button variant="text" disabled={busy || loading || item.status !== "ACTIVE"}
-                      onClick={() => openCashTransaction("deposit", item.id)}>입금</Button>
-                    <Button variant="text" disabled={busy || loading || item.status !== "ACTIVE"}
-                      onClick={() => openCashTransaction("withdraw", item.id)}>출금</Button>
-                  </td>
                   <td className="manage">
                     <Button variant="text" onClick={() => openForm("account", item.id)}>
                       수정
