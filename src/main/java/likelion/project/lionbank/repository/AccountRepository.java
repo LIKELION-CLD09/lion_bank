@@ -14,21 +14,24 @@ import java.util.Optional;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
-    // accountNumber 중복 확인
-    public boolean existsByAccountNumber(String accountNumber);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Account a WHERE a.id = :id")
+    Optional<Account> findByIdForUpdate(@Param("id") Long id);
 
-    // userId의 계좌 목록 찾기
+    // accountNumber 중복 확인
+    boolean existsByAccountNumber(String accountNumber);
+
+    // 상태와 관계없이 해당 사용자의 모든 계좌를 최신순으로 조회
     @Query("""
     SELECT a
     FROM Account a
-    WHERE a.status = :status
-      AND a.user.id = :userId
+    WHERE a.user.id = :userId
     ORDER BY a.createdAt DESC
     """)
-    List<Account> findByUserIdAndStatus(
-            @Param("userId") Long userId,
-            @Param("status") AccountStatus status
-    );
+    List<Account> findByUserId(@Param("userId") Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Account> findByAccountNumber(String receiverAccountNumber);
 
     /**
      * 회원의 계좌 중 상태가 statuses에 속하는 계좌를 쓰기 락을 걸고 조회한다. (회원 탈퇴용)

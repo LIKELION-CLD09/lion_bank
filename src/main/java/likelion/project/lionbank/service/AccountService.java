@@ -1,26 +1,20 @@
 package likelion.project.lionbank.service;
 
-import jakarta.transaction.Transactional;
-import likelion.project.lionbank.common.AccountStatus;
-import likelion.project.lionbank.common.InstallmentStatus;
-import likelion.project.lionbank.common.SubscriptionStatus;
-import likelion.project.lionbank.common.exception.DuplicateException;
+import likelion.project.lionbank.common.*;
+import likelion.project.lionbank.common.exception.ForbiddenException;
 import likelion.project.lionbank.common.exception.NotFoundException;
 import likelion.project.lionbank.domain.Account;
+import likelion.project.lionbank.domain.AccountTransaction;
 import likelion.project.lionbank.domain.User;
-import likelion.project.lionbank.dto.AccountListResponse;
-import likelion.project.lionbank.dto.AccountCreateRequest;
-import likelion.project.lionbank.dto.AccountDetailResponse;
-import likelion.project.lionbank.dto.AccountUpdateRequest;
-import likelion.project.lionbank.repository.AccountRepository;
-import likelion.project.lionbank.repository.SubscriptionRepository;
-import likelion.project.lionbank.repository.InstallmentRepository;
-import likelion.project.lionbank.repository.UserRepository;
+import likelion.project.lionbank.dto.*;
+import likelion.project.lionbank.repository.*;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @AllArgsConstructor
@@ -30,6 +24,8 @@ public class AccountService {
     private final SubscriptionRepository subscriptionRepository;
     private final InstallmentRepository installmentRepository;
     private final UserRepository userRepository;
+    private final AccountNumberGenerator accountNumberGenerator;
+    private final AccountTransactionRepository accountTransactionRepository;
 
     /* ----------------------- 계좌 method ----------------------- */
 
@@ -41,14 +37,11 @@ public class AccountService {
         User user = userRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
-
-        if(accountRepository.existsByAccountNumber(req.getAccountNumber())){
-            throw new DuplicateException("이미 사용중인 accountNumber입니다.");
-        }
-
         Account account = Account.builder()
-                .accountNumber(req.getAccountNumber())
+                .user(user)
+                .accountNumber(generateUniqueAccountNumber())
                 .accountName(req.getAccountName())
+                .status(AccountStatus.ACTIVE)
                 .balance(req.getBalance())
                 .bankName(req.getBankName())
                 .build();
@@ -57,7 +50,7 @@ public class AccountService {
     }
 
     // 계좌 목록 조회
-    @Transactional
+    @Transactional(readOnly = true)
     public List<AccountListResponse> getAccountList(String loginId){
 
 
@@ -66,7 +59,7 @@ public class AccountService {
 
 
         return accountRepository
-                .findByUserIdAndStatus(user.getId(), AccountStatus.ACTIVE)
+                .findByUserId(user.getId())
                 .stream()
                 .map(AccountListResponse::new)
                 .toList();
@@ -74,11 +67,11 @@ public class AccountService {
     }
 
     // 계좌 상세 조회
-    @Transactional
-    public AccountDetailResponse getAccountInfo(Long id, String userName){
+    @Transactional(readOnly = true)
+    public AccountDetailResponse getAccountInfo(Long id, String loginId){
 
         Account account = checkAccount(id);
-        authAccount(account, userName);
+        authAccount(account, loginId);
 
         return new AccountDetailResponse(account);
 
@@ -86,14 +79,14 @@ public class AccountService {
 
     // 계좌 삭제
     @Transactional
-    public void deleteAccount(Long id, String userName) {
+    public void deleteAccount(Long id, String loginId) {
 
-        Account account = accountRepository.findById(id)
+        Account account = accountRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
         if(account.getStatus().equals(AccountStatus.DELETED))
             throw new NotFoundException("해지된 계좌입니다.");
 
-        authAccount(account, userName);
+        authAccount(account, loginId);
 
         if(account.getBalance() != 0)
             throw new IllegalArgumentException("계좌에 잔액이 남아있습니다.");
@@ -109,12 +102,80 @@ public class AccountService {
 
     // 계좌 정보 수정
     @Transactional
-    public void updateAccount(Long id, String userName, AccountUpdateRequest req){
+    public void updateAccount(Long id, String loginId, AccountUpdateRequest req){
 
         Account account = checkAccount(id);
-        authAccount(account, userName);
+        authAccount(account, loginId);
 
         account.update(req);
+
+    }
+
+    // 송금
+    @Transactional
+    public String transfer(Long id, String loginId, TransferRequest req){
+
+        // 검증
+        if(req.getAmount() == null || req.getAmount() <= 0)
+            throw new IllegalArgumentException("송금 금액은 0보다 커야 합니다.");
+
+        Account senderAccount = checkAccount(id);
+        authAccount(senderAccount, loginId);
+
+        Account receiverAccount = checkAccount(req.getReceiverAccountNumber());
+
+        if(senderAccount.getId().equals(receiverAccount.getId()))
+            throw new IllegalArgumentException("송금 계좌와 받을 계좌가 동일합니다.");
+
+        if(!receiverAccount.getBankName().equals(req.getReceiverBankName()))
+            throw new NotFoundException("은행에 해당 계좌를 찾을 수 없습니다.");
+
+        // 입출금 반영
+        senderAccount.withdraw(req.getAmount());
+        receiverAccount.deposit(req.getAmount());
+
+        // UUID 생성
+        String transferId = UUID.randomUUID().toString();
+
+        // 송금 거래내역 생성
+        AccountTransaction senderTransaction = AccountTransaction.builder()
+                .senderAccount(senderAccount)
+                .receiverAccount(receiverAccount)
+                .transferId(transferId)
+                .amount(req.getAmount())
+                .balanceAfter(senderAccount.getBalance())
+                .memo(req.getMemo() + "에게 송금")
+                .transactionType(TransactionType.TRANSFER_OUT)
+                .build();
+
+        // 수취 거래내역 생성
+        AccountTransaction receiverTransaction = AccountTransaction.builder()
+                .senderAccount(senderAccount)
+                .receiverAccount(receiverAccount)
+                .transferId(transferId)
+                .amount(req.getAmount())
+                .balanceAfter(receiverAccount.getBalance())
+                .memo(senderAccount.getUser().getName() + "이(가) 송금")
+                .transactionType(TransactionType.TRANSFER_IN)
+                .build();
+
+        accountTransactionRepository.save(senderTransaction);
+        accountTransactionRepository.save(receiverTransaction);
+
+        return transferId;
+
+    }
+
+    private String generateUniqueAccountNumber() {
+
+        for (int i = 0; i < 10; i++) {
+
+            String number = accountNumberGenerator.generate();
+            if (!accountRepository.existsByAccountNumber(number)) return number;
+
+        }
+
+        throw new IllegalStateException("계좌번호 생성에 실패했습니다. 잠시 후 다시 시도해주세요.");
 
     }
 
@@ -123,25 +184,38 @@ public class AccountService {
     // 계좌 존재여부 확인
     public Account checkAccount(Long id){
 
-        Account account = accountRepository.findById(id)
+        Account account = accountRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
+        validateStatus(account);
+
+        return account;
+
+    }
+
+    public Account checkAccount(String accountNumber){
+
+        Account account = accountRepository.findByAccountNumber(accountNumber)
+                .orElseThrow(() -> new NotFoundException("계좌를 찾을 수 없습니다."));
+        validateStatus(account);
+
+        return account;
+
+    }
+
+    public void validateStatus(Account account){
+
         if(account.getStatus().equals(AccountStatus.DELETED))
             throw new NotFoundException("해지된 계좌입니다.");
         if(account.getStatus().equals(AccountStatus.FREEZED))
             throw new NotFoundException("동결된 계좌입니다.");
-
-        return account;
 
     }
 
     // 사용자 권한 확인
     public void authAccount(Account account, String loginId){
 
-        User user = userRepository.findByLoginId(loginId)
-                .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
-
-        if(account.getUser().getId().equals(user.getId()))
-            throw new DuplicateException("계좌 권한이 없습니다.");
+        if(!account.getUser().getLoginId().equals(loginId))
+            throw new ForbiddenException("계좌 권한이 없습니다.");
 
     }
 

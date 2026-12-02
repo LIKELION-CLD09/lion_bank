@@ -38,6 +38,7 @@ public class Account {
     @Column(nullable = false, length = 100)
     private String bankName;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private AccountStatus status;
 
@@ -51,7 +52,7 @@ public class Account {
 
     @PrePersist
     private void onCreate(){
-       this.balance = 0L;
+       if (this.balance == null) this.balance = 0L;
        this.status = AccountStatus.ACTIVE;
     }
 
@@ -61,18 +62,20 @@ public class Account {
 
     public void deposit(Long amount){
 
-        if(amount == null || amount < 0)
+        if(amount == null || amount <= 0)
             throw new IllegalArgumentException("금액은 0보다 커야합니다.");
+        if (amount > Long.MAX_VALUE - this.balance)
+            throw new IllegalArgumentException("입금 후 잔액이 허용 범위를 초과합니다.");
         this.balance += amount;
 
     }
 
     public void withdraw(Long amount){
 
-        if(amount == null || amount < 0)
+        if(amount == null || amount <= 0)
             throw new IllegalArgumentException("금액은 0보다 커야합니다.");
         if(this.balance < amount)
-            throw new IllegalStateException("잔액이 부족합니다.");
+            throw new IllegalArgumentException("잔액이 부족합니다.");
         this.balance -= amount;
 
     }
