@@ -1,3 +1,5 @@
+import { request, errorMessage } from "../api/client";
+import type { UserResponse } from "../api/banking";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import Logo from "../components/common/Logo";
@@ -11,25 +13,25 @@ export default function AuthPage({
 }: {
   mode: "login" | "signup";
   onNavigate: () => void;
-  onSuccess: () => void;
+  onSuccess: (user: UserResponse) => void | Promise<void>;
 }) {
-  const [submitted, setSubmitted] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [passwordMismatch, setPasswordMismatch] = useState(false);
-
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (busy) return;
     const data = new FormData(e.currentTarget);
-    setSubmitted(true);
-    if (mode === "login") {
-      const valid = data.get("userId") === "demo" && data.get("password") === "1234";
-      setFailed(!valid);
-      if (valid) onSuccess();
-    } else {
-      const mismatch = data.get("password") !== data.get("confirm");
-      setPasswordMismatch(mismatch);
-      if (!mismatch && data.get("userId") && data.get("email") && data.get("name")) onSuccess();
-    }
+    const text = (key: string) => String(data.get(key) ?? "");
+    if (mode === "signup" && text("password") !== text("confirm")) return setError("비밀번호가 일치하지 않습니다.");
+    setBusy(true); setError("");
+    try {
+      const user = await request<UserResponse>(mode === "login" ? "/users/login" : "/users", "POST", {
+        loginId: text("userId").trim(), password: text("password"),
+        ...(mode === "signup" ? { email: text("email").trim(), name: text("name").trim(), passwordConfirm: text("confirm") } : {}),
+      });
+      await onSuccess(user);
+    } catch (error) { setError(errorMessage(error)); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -46,25 +48,22 @@ export default function AuthPage({
               : "간단한 정보로 나만의 자금 관리를 시작해 보세요"}
           </p>
         </div>
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={submit}>
           <Field
             label="아이디"
             required
-            error={
-              mode === "signup" && submitted
-                ? "이미 사용 중인 아이디인지 확인해 주세요."
-                : undefined
-            }
           >
             <input
               name="userId"
               placeholder="아이디를 입력해 주세요"
-              defaultValue={mode === "login" ? "demo" : ""}
+              pattern={mode === "signup" ? "[a-z0-9]{4,20}" : undefined}
+              title="영문 소문자와 숫자 4~20자"
+              autoComplete="username" required
             />
           </Field>
           {mode === "signup" && (
             <Field label="이메일" required>
-              <input name="email" type="email" placeholder="name@example.com" />
+              <input name="email" type="email" required placeholder="name@example.com" />
             </Field>
           )}
           <Field label="비밀번호" required>
@@ -72,40 +71,32 @@ export default function AuthPage({
               name="password"
               type="password"
               placeholder="비밀번호를 입력해 주세요"
-              defaultValue={mode === "login" ? "1234" : ""}
+              minLength={mode === "signup" ? 8 : undefined}
+              maxLength={mode === "signup" ? 64 : undefined}
+              autoComplete={mode === "login" ? "current-password" : "new-password"} required
             />
           </Field>
           {mode === "signup" && (
             <Field
               label="비밀번호 확인"
               required
-              error={passwordMismatch ? "비밀번호가 일치하지 않습니다." : undefined}
             >
-              <input name="confirm" type="password" placeholder="비밀번호를 다시 입력해 주세요" />
+              <input name="confirm" type="password" required placeholder="비밀번호를 다시 입력해 주세요" />
             </Field>
           )}
           {mode === "signup" && (
             <Field label="이름" required>
-              <input name="name" placeholder="이름을 입력해 주세요" />
+              <input name="name" required maxLength={50} placeholder="이름을 입력해 주세요" />
             </Field>
           )}
-          {mode === "login" && failed && (
-            <div className="alert alert-error">
-              아이디 또는 비밀번호가 올바르지 않습니다. 다시 확인해 주세요.
-            </div>
-          )}
-          <Button type="submit" className="auth-submit">
+          {error && <div className="alert alert-error" role="alert">{error}</div>}
+          <Button type="submit" className="auth-submit" disabled={busy}>
             {mode === "login" ? "로그인" : "회원가입"}
           </Button>
         </form>
-        {mode === "login" && (
-          <p className="demo-hint">
-            체험용 계정&nbsp; <b>demo</b> / <b>1234</b>
-          </p>
-        )}
         <div className="auth-footer">
           {mode === "login" ? "아직 계정이 없으신가요?" : "이미 계정이 있으신가요?"}
-          <button onClick={onNavigate}>
+          <button onClick={onNavigate} disabled={busy}>
             {mode === "login" ? "회원가입" : "로그인으로 돌아가기"}
           </button>
         </div>
