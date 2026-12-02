@@ -2,9 +2,9 @@ import type { BankingController } from "../../hooks/useBanking";
 import Logo from "../common/Logo";
 import Button from "../common/Button";
 
-type Props = Pick<BankingController, "screen" | "setScreen" | "profile" | "setModal">;
+type Props = Pick<BankingController, "screen" | "setScreen" | "profile" | "logout" | "busy">;
 
-export default function AppHeader({ screen, setScreen, profile, setModal }: Props) {
+export default function AppHeader({ screen, setScreen, profile, logout, busy }: Props) {
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -26,7 +26,7 @@ export default function AppHeader({ screen, setScreen, profile, setModal }: Prop
         <span>
           <b>{profile.name}</b> 님
         </span>
-        <Button variant="secondary" onClick={() => setScreen("login")}>
+        <Button variant="secondary" onClick={() => void logout()} disabled={busy}>
           로그아웃
         </Button>
       </div>
