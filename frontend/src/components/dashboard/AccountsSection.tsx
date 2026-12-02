@@ -4,11 +4,11 @@ import Button from "../common/Button";
 import SectionHeader from "../common/SectionHeader";
 import EmptyState from "../common/EmptyState";
 
-type Props = Pick<BankingController, "accounts" | "openForm" | "requestDelete" | "openCashTransaction" | "busy" | "loading">;
+type Props = Pick<BankingController, "accounts" | "openForm" | "requestDelete" | "openCashTransaction" | "openTransfer" | "busy" | "loading">;
 
 const statusLabels = { ACTIVE: "정상", FREEZED: "동결", DELETED: "해지" };
 
-export default function AccountsSection({ accounts, openForm, requestDelete, openCashTransaction, busy, loading }: Props) {
+export default function AccountsSection({ accounts, openForm, requestDelete, openCashTransaction, openTransfer, busy, loading }: Props) {
   return (
     <section className="data-section">
       <SectionHeader
@@ -27,7 +27,7 @@ export default function AccountsSection({ accounts, openForm, requestDelete, ope
                 <th>계좌번호</th>
                 <th>상태</th>
                 <th className="align-right">잔액</th>
-                <th>입출금</th>
+                <th>입출금·송금</th>
                 <th className="manage">관리</th>
               </tr>
             </thead>
@@ -46,6 +46,8 @@ export default function AccountsSection({ accounts, openForm, requestDelete, ope
                       onClick={() => openCashTransaction("deposit", item.id)}>입금</Button>
                     <Button variant="text" disabled={busy || loading || item.status !== "ACTIVE"}
                       onClick={() => openCashTransaction("withdraw", item.id)}>출금</Button>
+                    <Button variant="text" disabled={busy || loading || item.status !== "ACTIVE"}
+                      onClick={() => openTransfer(item.id)}>송금</Button>
                   </td>
                   <td className="manage">
                     <Button variant="text" onClick={() => openForm("account", item.id)}>
