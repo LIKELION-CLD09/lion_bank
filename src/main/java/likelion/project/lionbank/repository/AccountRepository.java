@@ -27,4 +27,8 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     ORDER BY a.createdAt DESC
     """)
     List<Account> findByUserId(@Param("userId") Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Account> findByAccountNumber(String receiverAccountNumber);
+
 }

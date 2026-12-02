@@ -1,12 +1,10 @@
 package likelion.project.lionbank.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import likelion.project.lionbank.common.ApiResponse;
-import likelion.project.lionbank.dto.AccountListResponse;
-import likelion.project.lionbank.dto.AccountCreateRequest;
-import likelion.project.lionbank.dto.AccountDetailResponse;
-import likelion.project.lionbank.dto.AccountUpdateRequest;
+import likelion.project.lionbank.dto.*;
 import likelion.project.lionbank.service.AccountService;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "계좌", description = "계좌 생성/수정/삭제/조회 + 송금")
 @RestController
 @RequestMapping("/api/accounts")
 @AllArgsConstructor
@@ -62,6 +61,15 @@ public class AccountController {
                                            @AuthenticationPrincipal UserDetails user){
         accountService.updateAccount(accountId, user.getUsername(), req);
         return ApiResponse.ok(null);
+    }
+
+    // 송금
+    @Operation(summary = "송금", description = "다른 계좌로 송금합니다.")
+    @PostMapping("/{accountId}/transfer")
+    public ApiResponse<String> transfer(@PathVariable Long accountId,
+                                      @Valid @RequestBody TransferRequest req,
+                                      @AuthenticationPrincipal UserDetails user){
+        return ApiResponse.ok(accountService.transfer(accountId, user.getUsername(), req));
     }
 
 }
