@@ -1,6 +1,7 @@
 package likelion.project.lionbank.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import likelion.project.lionbank.common.ApiResponse;
 import likelion.project.lionbank.dto.PageResponse;
 import likelion.project.lionbank.dto.TransactionItem;
@@ -15,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "거래내역", description = "거래내역 목록/상세 조회")
 @RestController
 @RequestMapping("/api/account_transactions")
 @AllArgsConstructor
