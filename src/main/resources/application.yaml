@@ -22,17 +22,3 @@ management:
   endpoint:
     health:
       show-details: always
-# 우리 앱 전용 설정 (CorsConfig가 읽는다)
-app:
-  cors:
-    # API 호출을 허용할 React 주소. 여러 개는 쉼표로 구분한다. ("- 주소" 목록 형식으로 쓰면 읽히지 않는다)
-    # 배포 시에는 환경 변수 APP_CORS_ALLOWED_ORIGINS로 실제 프론트엔드 주소를 넣는다.
-    allowed-origins: http://localhost:3000
-server:
-  servlet:
-    session:
-      timeout: 30m          # 30분 동안 요청이 없으면 세션 만료 (자동 로그아웃)
-      cookie:
-        http-only: true     # JavaScript에서 세션 쿠키를 읽지 못하게 해 XSS로 인한 세션 탈취를 막는다
-        same-site: lax      # 다른 사이트에서 시작된 POST 요청에는 세션 쿠키를 보내지 않는다 (CSRF 완화)
-        # secure: true      # HTTPS로 배포하면 켠다. 켜면 HTTP에서는 쿠키가 전송되지 않는다

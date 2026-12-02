@@ -1,11 +1,11 @@
 import { useBanking } from "./hooks/useBanking";
 import AuthPage from "./pages/AuthPage";
+import TransferModal from "./components/modals/TransferModal";
 import MyPage from "./pages/MyPage";
 import FormModal from "./components/modals/FormModal";
 import AppHeader from "./components/layout/AppHeader";
 import DashboardPage from "./pages/DashboardPage";
 import DeleteConfirmModal from "./components/modals/DeleteConfirmModal";
-import CashTransactionModal from "./components/modals/CashTransactionModal";
 
 export default function App() {
   const banking = useBanking();
@@ -16,7 +16,7 @@ export default function App() {
     subscriptions,
     installments,
     profile,
-    initializing, loading, loadError, busy, refresh, authenticated, logout, saveProfile, withdraw,
+    setProfile,
     modal,
     setModal,
     deleteTarget,
@@ -38,26 +38,24 @@ export default function App() {
     visibleTransactions,
     editing,
     openForm,
+    notify,
     save,
     requestDelete,
     confirmDelete,
+    transfer,
   } = banking;
-
-  if (initializing) return <main className="auth-page" role="status">로그인 상태를 확인하고 있습니다.</main>;
 
   if (screen === "login")
     return (
-      <><div role="alert">{loadError}</div><AuthPage
-        key="login"
+      <AuthPage
         mode="login"
         onNavigate={() => setScreen("signup")}
-        onSuccess={authenticated}
-      /></>
+        onSuccess={() => setScreen("home")}
+      />
     );
   if (screen === "signup")
     return (
       <AuthPage
-        key="signup"
         mode="signup"
         onNavigate={() => setScreen("login")}
         onSuccess={() => setScreen("login")}
@@ -66,14 +64,9 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <AppHeader screen={screen} setScreen={setScreen} profile={profile} logout={logout} busy={busy} />
-      {loading && <div role="status">최신 정보를 불러오는 중입니다.</div>}
-      {loadError && <div className="alert alert-error" role="alert">{loadError} <button onClick={() => void refresh()} disabled={loading}>다시 불러오기</button></div>}
+      <AppHeader screen={screen} setScreen={setScreen} profile={profile} setModal={setModal} />
       {screen === "home" && (
         <DashboardPage
-          openCashTransaction={banking.openCashTransaction}
-          busy={busy}
-          loading={loading}
           accounts={accounts}
           subscriptions={subscriptions}
           installments={installments}
@@ -100,8 +93,10 @@ export default function App() {
       {screen === "mypage" && (
         <MyPage
           profile={profile}
-          onSave={saveProfile}
-          onWithdraw={withdraw}
+          onSave={(next) => {
+            setProfile(next);
+            notify("계정 정보가 저장되었습니다.");
+          }}
         />
       )}
       <footer className="site-footer">
@@ -121,8 +116,7 @@ export default function App() {
           editing={editing ?? null}
           accounts={accounts}
           error={formError}
-          busy={busy}
-          onClose={() => { if (!busy) setModal(null); }}
+          onClose={() => setModal(null)}
           onSubmit={save}
         />
       )}
@@ -132,18 +126,11 @@ export default function App() {
           deleteTarget={deleteTarget}
           formError={formError}
           confirmDelete={confirmDelete}
-          busy={busy}
         />
       )}
-      {(modal === "deposit" || modal === "withdraw") && banking.cashAccount && (
-        <CashTransactionModal
-          key={`${modal}-${banking.cashAccount.id}`}
-          type={modal} account={banking.cashAccount} busy={busy} error={formError}
-          onClose={() => { if (!busy) setModal(null); }}
-          onSubmit={banking.submitCashTransaction}
-        />
+      {modal === "transfer" && (
+        <TransferModal accounts={accounts} onTransfer={transfer} onClose={() => setModal(null)} />
       )}
-
     </div>
   );
 }
