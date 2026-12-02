@@ -25,6 +25,13 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.fail(e.getMessage(), "DUPLICATE"));
     }
 
+    // 현재 데이터 상태 때문에 요청을 처리할 수 없는 경우 (예: 잔액이 남아 탈퇴 불가)
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handleConflict(ConflictException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.fail(e.getMessage(), "CONFLICT"));
+    }
+
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(NotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
